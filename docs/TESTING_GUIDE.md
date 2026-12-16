@@ -22,9 +22,11 @@ Tooling: Vitest (unit/integration/components), Supertest (API), Playwright (E2E)
 
 They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL` (a disposable database; run `yarn db:migrate` against it first, with `DATABASE_URL` pointing at it).
 
-## Results to date (M04)
+## Results to date (M05)
 
-engine 1/1, contracts 6/6, validation 14/14, api 98/98, web 35/35.
+engine 36/36, contracts 6/6, validation 14/14, api 117/117, web 35/35.
+
+Engine golden fixtures are hand-computed (see comments in `packages/decision-engine/src/models/models.test.ts`) and two are anchored to published amortisation values. A changed golden value is a behaviour change: review it, do not just update it. When a model's behaviour must change, add a new model version rather than editing `@1`.
 
 Published templates are guarded by a digest test (`packages/contracts/src/templates/templates.test.ts`): if it fails, you edited a published version — revert and add a new version.
 

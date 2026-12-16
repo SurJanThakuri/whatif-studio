@@ -67,7 +67,7 @@ describe('template pinning and seeding', () => {
   it('pins the template version and copies its variables and options into the decision', async () => {
     const agent = await user('EUR');
     const d = await decision(agent);
-    expect([d.templateId, d.templateVersion]).toEqual(['career-v1', '1.0.0']);
+    expect([d.templateId, d.templateVersion]).toEqual(['career-v1', '1.1.0']);
     expect(d.options.map((o) => o.name)).toEqual([
       'Stay in current role',
       'Change job or career',
@@ -478,9 +478,9 @@ describe('readiness', () => {
         monthlyExpenses: '1',
         currentSavings: '1',
         projectionHorizonMonths: '12',
-        incomeGapMonths: '24',
       },
-      { expectedMonthlyIncomeByOption: ['1', '1', '1'] },
+      // the income gap is per option in career-v1@1.1.0; only the third option has a too-long gap
+      { expectedMonthlyIncomeByOption: ['1', '1', '1'], incomeGapMonths: ['0', '0', '24'] },
     );
     expect(w.readiness.ready).toBe(false);
     const issue = w.readiness.issues.find((i) => i.code === 'RULE_gap-within-horizon');
@@ -488,6 +488,9 @@ describe('readiness', () => {
       severity: 'error',
       variableKeys: ['incomeGapMonths', 'projectionHorizonMonths'],
     });
+    // the rule is evaluated per option and names the offending one
+    expect(issue?.message.startsWith('Retrain before transitioning:')).toBe(true);
+    expect(w.readiness.issues.filter((i) => i.code === 'RULE_gap-within-horizon')).toHaveLength(1);
   });
 
   it('flags money inputs without a currency and requires two options', async () => {
@@ -602,7 +605,7 @@ describe('ownership and state', () => {
     expect(a.length).toBeGreaterThan(5);
     expect(b.length).toBe(a.length);
     const after = await t.prisma.decisionSpace.findUniqueOrThrow({ where: { id: d.id } });
-    expect([after.templateId, after.templateVersion]).toEqual(['career-v1', '1.0.0']);
+    expect([after.templateId, after.templateVersion]).toEqual(['career-v1', '1.1.0']);
     expect(await t.prisma.decisionVariable.count({ where: { decisionSpaceId: d.id } })).toBe(a.length);
   });
 

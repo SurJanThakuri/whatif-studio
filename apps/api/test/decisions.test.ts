@@ -40,7 +40,7 @@ describe('create, read and list', () => {
       version: 1,
       targetDecisionDate: '2027-03-01',
       templateId: 'career-v1',
-      templateVersion: '1.0.0',
+      templateVersion: '1.1.0',
     });
     expect(d.options.map((o) => [o.name, o.sortOrder])).toEqual([
       ['Stay', 0],

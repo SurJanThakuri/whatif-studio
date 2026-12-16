@@ -31,7 +31,11 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
 
-## Current state (M04)
+## Current state (M05)
+
+M04 plus the **decision engine** (`packages/decision-engine`): pure, deterministic models behind a registry (`runModel({modelId, modelVersion, input, calculatedAt})` returns validated input, hash, result, warnings, units and explanation). `modules/simulations` maps a decision's resolved assumptions to model inputs (`model-inputs.ts` is the only place that knows both vocabularies), checks readiness, runs the models and stores immutable `scenario_snapshots` in one repeatable-read transaction. The engine never sees the database; the API never does arithmetic on money.
+
+M04 detail:
 
 M03 plus **templates and inputs**. Templates are published, frozen TypeScript data in `@whatif/contracts` (`templates/`); a registry resolves `id@version`, and a digest test fails if a published version is edited (add a new version instead). On decision creation the server pins `templateId`/`templateVersion`, seeds options and copies the template’s variables into `decision_variables`, so decisions are independent of later template changes. `modules/inputs` (variables, bulk assumption writes, readiness) and `modules/templates` (read-only registry). Value parsing and bounds live in `@whatif/validation` (decimal-string comparison, no floats); readiness and baseline/scenario resolution are pure functions in `apps/api/src/modules/inputs`. Web: `features/inputs` (Assumptions panel, value editor with local drafts, readiness card, variable forms).
 

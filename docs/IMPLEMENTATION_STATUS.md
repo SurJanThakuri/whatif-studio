@@ -3,26 +3,26 @@
 Last updated: 2026-12-16. Never mark a milestone complete without executed evidence.
 Legend: `pending` · `in progress` · `blocked` · `complete`
 
-| Milestone                                     | Status           | Tests                                                             | Notes                                                 |
-| --------------------------------------------- | ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
-| M00 Repository discovery & product setup      | complete         | n/a (docs only)                                                   | See report below                                      |
-| M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped      | CI workflow written but not yet run on a remote       |
-| M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed               | See M02 report; browser smoke test not done           |
-| M03 Core decision workspace                   | complete (local) | engine 1, validation 7, api 60, web 27 — all passed               | See M03 report; no browser/E2E run yet                |
-| M04 Variables, assumptions & templates        | complete (local) | contracts 6, validation 14, api 98, web 35, engine 1 — all passed | See M04 report; no browser/E2E run yet                |
-| M05 Decision engine v1                        | pending          | —                                                                 |                                                       |
-| M06 Scenario management                       | pending          | —                                                                 |                                                       |
-| M07 Visual workspace & comparison             | pending          | —                                                                 | Critical vertical slice + E2E                         |
-| M07.5 Product validation & calculation review | pending          | —                                                                 | Not defined in the supplied spec — see DECISIONS D-01 |
-| M08 Sensitivity & explanations                | pending          | —                                                                 |                                                       |
-| M09 Outcomes, actions & reviews               | pending          | —                                                                 |                                                       |
-| M10 Optional AI assistance                    | pending          | —                                                                 | Adapter only; `AI_ENABLED=false`                      |
-| M11 Exports, entitlements & monetization      | pending          | —                                                                 | Payments stay disabled                                |
-| M12 Hardening, beta & release                 | pending          | —                                                                 |                                                       |
+| Milestone                                     | Status           | Tests                                                               | Notes                                                 |
+| --------------------------------------------- | ---------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
+| M00 Repository discovery & product setup      | complete         | n/a (docs only)                                                     | See report below                                      |
+| M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped        | CI workflow written but not yet run on a remote       |
+| M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed                 | See M02 report; browser smoke test not done           |
+| M03 Core decision workspace                   | complete (local) | engine 1, validation 7, api 60, web 27 — all passed                 | See M03 report; no browser/E2E run yet                |
+| M04 Variables, assumptions & templates        | complete (local) | contracts 6, validation 14, api 98, web 35, engine 1 — all passed   | See M04 report; no browser/E2E run yet                |
+| M05 Decision engine v1                        | complete (local) | engine 36, contracts 6, validation 14, api 117, web 35 — all passed | See M05 report; no UI for results yet (M07)           |
+| M06 Scenario management                       | pending          | —                                                                   |                                                       |
+| M07 Visual workspace & comparison             | pending          | —                                                                   | Critical vertical slice + E2E                         |
+| M07.5 Product validation & calculation review | pending          | —                                                                   | Not defined in the supplied spec — see DECISIONS D-01 |
+| M08 Sensitivity & explanations                | pending          | —                                                                   |                                                       |
+| M09 Outcomes, actions & reviews               | pending          | —                                                                   |                                                       |
+| M10 Optional AI assistance                    | pending          | —                                                                   | Adapter only; `AI_ENABLED=false`                      |
+| M11 Exports, entitlements & monetization      | pending          | —                                                                   | Payments stay disabled                                |
+| M12 Hardening, beta & release                 | pending          | —                                                                   |                                                       |
 
 ## Current milestone
 
-M00–M04 complete (locally verified). M05 (decision engine v1) next.
+M00–M05 complete (locally verified). M06 (scenario management) next.
 
 ## M00 report
 
@@ -102,6 +102,18 @@ M00–M04 complete (locally verified). M05 (decision engine v1) next.
 **Executed results.** format, lint, typecheck, build passed. Tests: contracts 6/6 (digest test fails if a published template version is edited), validation 14/14 (decimal comparison, bounds, unknown/value rules), API 98/98 (validation with field errors, all-or-nothing writes, unknown vs zero incl. the DB constraint, stale/missing expectedVersion conflicts, two simultaneous first writes → exactly one wins, per-option values, archived-option exclusion, cross-user 404 on all 9 inputs routes with data unchanged, archived read-only, audit trail carries no values, readiness rules per template), web 35/35. Smoke test over real HTTP against the running dev API: login, `/templates`, and readiness for the seeded decision (7 required inputs, 0 provided).
 
 **Known limitations.** No standalone Templates page (templates drive the new-decision flow and API only). No browser/E2E run yet. Scenario overrides are resolved by tested code but there are no scenarios until M06 (the `scenario_id` foreign key is added then). Template rules compare two inputs only; no formula language. Variables for custom decisions are user-defined; no AI suggestions (M10). Decisions created before M04 are pinned to their category’s current template the first time their inputs are opened (D-21).
+
+## M05 report (complete — verified locally)
+
+**Implemented.** `@whatif/decision-engine` (pure TypeScript; only dependencies are `decimal.js` and `zod`; ESLint forbids framework, DB, browser and Node-builtin imports): model registry resolving exact `id@version` (no "latest" fallback), generic model contract, decimal-safe money helpers on an isolated Decimal constructor, canonical JSON + a pure SHA-256 (so hashing is identical in Node and browsers), and three models — `career-cashflow@1`, `education-cost@1`, `purchase-cost@1` (loan amortisation, total cost of ownership). Each model validates strictly (unknown fields and floats rejected), returns warnings with severities, units and a formula explanation (formulas, assumptions, limitations). API: `POST /decisions/:id/simulations` runs the models bound to the decision's pinned template and stores one immutable snapshot per result; `GET /decisions/:id/snapshots[?runId=]`, `GET /decisions/:id/snapshots/:snapshotId`. Templates `career-v1@1.1.0` and `education-v1@1.1.0` were added (D-28); purchase stays 1.0.0.
+
+**Migration.** `20261216082053_calculation_snapshots` (`scenario_snapshots` + a trigger that rejects any UPDATE). Applied to dev and test databases; no drift.
+
+**Executed results.** format, lint, typecheck, build passed. Tests: engine 36/36 — golden fixtures I computed by hand (career gap/transition scenario; 12% growth gives exactly +12% after 12 months; education economic cost 34 500 vs cash requirement 10 500 and break-even month 30; loan 10 000 @ 6 % × 12 → 860.66 and 100 000 @ 5 % × 30 y → 536.82, both matching standard amortisation tables), SHA-256 vs Node's implementation across 200 lengths, canonical-hash key-order independence, missing-vs-zero behaviour, boundary cases (zero interest, down payment = price, gap = horizon, negative growth, 15-digit amounts, 0-month study), seeded property tests (running-sum identity, principal fully repaid, monotonicity); API 117/117 including 19 simulation tests (immutability enforced by the database, recalculation creates new snapshots and leaves old ones byte-identical, identical input → identical hash, NOT_READY / unknown handling, mixed currency refused, engine input errors reported per option with nothing stored, cross-user 404 on all 3 routes, audit trail without values, cascade on purge). Smoke test over HTTP against the running dev API: create a purchase decision, fill inputs, calculate (payment 354.56 matched an independent calculation), then deleted it.
+
+**Known limitations.** No UI to run a calculation or view results yet (visual workspace, charts and comparison are M07). `weighted-scoring` for custom decisions is not implemented — it needs per-option factor scores the product does not capture yet (D-30); custom decisions return `NO_MODEL`. The simulation endpoint has no per-user rate limit or timeout (calculations are millisecond-scale and size-bounded by input limits; revisit in M12). The concurrent-edit test is a stress/smoke check; the guarantee itself is asserted deterministically (the run uses one repeatable-read transaction — the guard test fails if that changes). Scenario overrides still arrive in M06, so snapshots are baseline-only (`scenario_id` is null).
+
+## Blockers
 
 ## Blockers
 

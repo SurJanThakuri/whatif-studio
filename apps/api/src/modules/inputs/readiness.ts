@@ -103,6 +103,17 @@ export function computeReadiness(input: ReadinessInput): ReadinessDto {
       variableKeys: moneyWithoutCurrency.map((v) => v.key),
     });
 
+  const currencies = new Set(
+    input.variables.filter((v) => v.dataType === 'MONEY' && v.currencyCode).map((v) => v.currencyCode),
+  );
+  if (currencies.size > 1)
+    issues.push({
+      severity: 'error',
+      code: 'CURRENCY_MIXED',
+      message: `Money inputs use different currencies (${[...currencies].join(', ')}). Use one currency per decision.`,
+      variableKeys: input.variables.filter((v) => v.dataType === 'MONEY').map((v) => v.key),
+    });
+
   for (const rule of input.rules) {
     const left = byKey.get(rule.left);
     const right = byKey.get(rule.right);

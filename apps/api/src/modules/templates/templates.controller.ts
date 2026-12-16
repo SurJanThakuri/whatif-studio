@@ -2,7 +2,7 @@ import { Controller, Get, Param } from '@nestjs/common';
 import {
   getLatestTemplateById,
   getTemplateVersion,
-  listTemplates,
+  listCurrentTemplates,
   summarizeTemplate,
   type DecisionTemplate,
   type TemplateSummaryDto,
@@ -16,7 +16,7 @@ const missing = () => new DomainException(404, 'NOT_FOUND', 'Template not found.
 export class TemplatesController {
   @Get()
   list(): { templates: TemplateSummaryDto[] } {
-    return { templates: listTemplates().map(summarizeTemplate) };
+    return { templates: listCurrentTemplates().map(summarizeTemplate) };
   }
 
   @Get(':templateId')

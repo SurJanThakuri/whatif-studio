@@ -201,3 +201,30 @@ export const CAREER_V1: DecisionTemplate = {
     'Qualitative factors like stability are your ratings, not predictions.',
   ],
 };
+
+/** Transition inputs that can differ per option (e.g. "Stay" has no gap or training; "Retrain first" does). */
+const PER_OPTION_TRANSITION_KEYS = new Set([
+  'oneTimeTrainingCost',
+  'monthlyTrainingCost',
+  'transitionDurationMonths',
+  'incomeGapMonths',
+  'incomeDuringGap',
+]);
+
+/**
+ * 1.1.0 — transition costs, duration and income gap are now per option so each option carries only its own
+ * transition. Decisions created from 1.0.0 stay on 1.0.0 (their inputs apply to every option).
+ */
+export const CAREER_V1_1: DecisionTemplate = {
+  ...CAREER_V1,
+  version: '1.1.0',
+  variables: CAREER_V1.variables.map((v) =>
+    PER_OPTION_TRANSITION_KEYS.has(v.key)
+      ? {
+          ...v,
+          perOption: true,
+          help: `${v.help} Leave blank for an option that has no transition.`,
+        }
+      : v,
+  ),
+};

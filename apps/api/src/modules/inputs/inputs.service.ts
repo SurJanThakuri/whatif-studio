@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type DecisionSpace, type DecisionVariable } from '@prisma/client';
+import { Prisma, type DecisionSpace } from '@prisma/client';
 import {
   getTemplateForCategory,
-  getTemplateVersion,
   type ApiFieldError,
   type AssumptionsResponse,
   type AssumptionsWriteResponse,
@@ -23,8 +22,7 @@ import { ValidationFailedException } from '../../common/validation-failed.except
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { toAssumptionDto, toVariableDto } from './inputs.mapper';
-import { computeReadiness } from './readiness';
-import { resolveAssumptions, type AssumptionRow } from './resolve';
+import { readinessFromData } from './readiness-data';
 
 const notFound = (what: string) => new DomainException(404, 'NOT_FOUND', `${what} not found.`);
 const conflict = (what: string) =>
@@ -111,6 +109,11 @@ export class InputsService {
       });
     });
     return this.prisma.decisionSpace.findUniqueOrThrow({ where: { id: d.id } });
+  }
+
+  /** The decision, owned, not deleted, not archived, and pinned to a template (legacy decisions are pinned here). */
+  requireEditable(userId: string, id: string) {
+    return this.editable(userId, id);
   }
 
   private async editable(userId: string, id: string) {
@@ -469,36 +472,6 @@ export class InputsService {
       },
     });
     const [variables, rows] = await Promise.all([this.activeVariables(id), this.baselineRows(id)]);
-    // Rules come from the version pinned to this decision, never from a newer one.
-    const template =
-      d.templateId && d.templateVersion ? getTemplateVersion(d.templateId, d.templateVersion) : undefined;
-    const resolved = resolveAssumptions(
-      rows.map<AssumptionRow>((r) => ({
-        variableId: r.variableId,
-        optionId: r.optionId,
-        scenarioId: r.scenarioId,
-        status: r.status,
-        value: (r.valueJson as string | number | boolean | null) ?? null,
-      })),
-    );
-    return computeReadiness({
-      variables: variables.map((v: DecisionVariable) => ({
-        id: v.id,
-        key: v.key,
-        label: v.label,
-        required: v.required,
-        perOption: v.perOption,
-        currencyCode: v.currencyCode,
-        missingWarning: v.missingWarning,
-        dataType: v.dataType,
-        minValue: v.minValue,
-        maxValue: v.maxValue,
-      })),
-      options: d.options,
-      factorCount: d._count.factors,
-      rules: template?.rules ?? [],
-      resolved,
-      requiresFactors: d.category === 'CUSTOM',
-    });
+    return readinessFromData({ ...d, factorCount: d._count.factors }, variables, rows);
   }
 }

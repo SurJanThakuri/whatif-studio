@@ -222,3 +222,17 @@ export const EDUCATION_V1: DecisionTemplate = {
     'Inputs can differ per option, so Study abroad and Study locally can have their own costs.',
   ],
 };
+
+/**
+ * 1.1.0 — study duration may be 0 so an option such as "Continue working" can be expressed honestly
+ * (0 months of study, 0 tuition) instead of forcing a placeholder value.
+ */
+export const EDUCATION_V1_1: DecisionTemplate = {
+  ...EDUCATION_V1,
+  version: '1.1.0',
+  variables: EDUCATION_V1.variables.map((v) =>
+    v.key === 'studyDurationMonths'
+      ? { ...v, min: '0', help: 'Length of the programme in months. Enter 0 for an option with no study.' }
+      : v,
+  ),
+};

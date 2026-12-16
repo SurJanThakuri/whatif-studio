@@ -11,7 +11,9 @@ const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).di
  */
 const PUBLISHED_DIGESTS: Record<string, string> = {
   'career-v1@1.0.0': '90fac866815c93e194f844a0040c7cde7197d2d5cc78bb980ed818138ec62991',
+  'career-v1@1.1.0': 'a7986baa5ec76b8f61389439e04844dbddbfb2e7a7491d86ee6b4ded8266419f',
   'education-v1@1.0.0': 'dc58627c2e1187140ec706f70e73dc360ee81d66428608b802d040d0d1c2b0a4',
+  'education-v1@1.1.0': '900d5d6597ad31ef24db07c6683c733ca2caa4c447318232aea609c56f31e147',
   'purchase-v1@1.0.0': '76b5d87fd2b132a7ed2102b878db2aca74f0b4ed10a6e5680df9982be7d62d1e',
   'custom-v1@1.0.0': 'a4a7f29e14b86bf5a148656a438f1d75ffa95df17f3e9ea00a38b179b852bb71',
 };

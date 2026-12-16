@@ -1,6 +1,16 @@
 /**
  * Decision engine — pure deterministic TypeScript.
  * Must not import NestJS, Prisma, React, browser APIs, network clients or global state.
- * Calculation models are added in M05.
  */
-export const ENGINE_VERSION = '0.1.0';
+export { ENGINE_VERSION, getModel, listModels, runModel, type RunRequest } from './registry';
+export * from './contract';
+export { canonicalJson, hashInput, sha256Hex } from './hash';
+export { careerModel, type CareerInput, type CareerResult } from './models/career';
+export { educationModel, type EducationInput, type EducationResult } from './models/education';
+export {
+  purchaseModel,
+  type PurchaseInput,
+  type PurchaseResult,
+  type PurchasePath,
+  type LoanRow,
+} from './models/purchase';

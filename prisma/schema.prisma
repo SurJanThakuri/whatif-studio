@@ -161,6 +161,7 @@ model DecisionSpace {
   factors     DecisionFactor[]
   variables   DecisionVariable[]
   assumptions DecisionAssumption[]
+  snapshots   ScenarioSnapshot[]
 
   @@index([ownerUserId, deletedAt, updatedAt(sort: Desc)])
   @@map("decision_spaces")
@@ -287,4 +288,47 @@ model DecisionAssumption {
   @@index([decisionSpaceId])
   @@index([variableId])
   @@map("decision_assumptions")
+}
+
+enum SnapshotStatus {
+  SUCCEEDED
+  FAILED
+}
+
+/// Immutable record of one calculation. A database trigger rejects UPDATE; rows are only removed by the
+/// cascade when their decision is purged. scenarioId NULL = decision baseline (scenario FK arrives in M06).
+/// optionId is a plain reference (no FK) so archiving or removing an option never touches a snapshot.
+model ScenarioSnapshot {
+  id              String         @id @default(uuid()) @db.Uuid
+  decisionSpaceId String         @map("decision_space_id") @db.Uuid
+  scenarioId      String?        @map("scenario_id") @db.Uuid
+  optionId        String?        @map("option_id") @db.Uuid
+  /// Groups the snapshots produced by one simulation request.
+  runId           String         @map("run_id") @db.Uuid
+  modelId         String         @map("model_id")
+  modelVersion    String         @map("model_version")
+  engineVersion   String         @map("engine_version")
+  templateId      String?        @map("template_id")
+  templateVersion String?        @map("template_version")
+  currency        String?
+  /// Exact validated engine input.
+  inputPayload    Json           @map("input_payload")
+  inputHash       String         @map("input_hash")
+  /// Canonical result JSON (chosen over per-row ProjectionResult records; see DECISIONS D-27).
+  resultJson      Json?          @map("result_json")
+  warningsJson    Json           @map("warnings_json")
+  explanationJson Json           @map("explanation_json")
+  unitsJson       Json           @map("units_json")
+  /// Context captured at calculation time (e.g. the option's name then).
+  contextJson     Json           @map("context_json")
+  status          SnapshotStatus @default(SUCCEEDED)
+  errorCode       String?        @map("error_code")
+  calculatedAt    DateTime       @map("calculated_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  decision DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSpaceId, calculatedAt(sort: Desc)])
+  @@index([runId])
+  @@map("scenario_snapshots")
 }

@@ -4,3 +4,4 @@ export * from './auth';
 export * from './decisions';
 export * from './inputs';
 export * from './templates';
+export * from './snapshots';

@@ -6,6 +6,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { DecisionsModule } from './modules/decisions/decisions.module';
 import { InputsModule } from './modules/inputs/inputs.module';
+import { SimulationsModule } from './modules/simulations/simulations.module';
 import { TemplatesModule } from './modules/templates/templates.module';
 import { HealthModule } from './modules/health/health.module';
 
@@ -22,6 +23,7 @@ export class AppModule {
         AuthModule,
         DecisionsModule,
         InputsModule,
+        SimulationsModule,
         TemplatesModule,
         HealthModule,
       ],
