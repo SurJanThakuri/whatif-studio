@@ -1,0 +1,36 @@
+# Development Guide
+
+Status: commands below exist as of M01; DB commands not yet verified on a live database (see IMPLEMENTATION_STATUS).
+
+## Prerequisites
+
+- Node.js LTS (pinned in `.nvmrc` at M01), Corepack enabled (`corepack enable`)
+- Yarn Berry via Corepack (`packageManager` field). **Never use `npm`.**
+- Docker with a running daemon for `yarn db:up` (Postgres on host port 5433), or any PostgreSQL URL in `DATABASE_URL`
+
+## Commands (target)
+
+```
+yarn install --immutable
+yarn dev            # web + api
+yarn build
+yarn lint
+yarn typecheck
+yarn test
+yarn test:e2e
+yarn db:migrate
+yarn db:seed
+```
+
+## Environment
+
+Copy `.env.example` to `.env` (never commit `.env`). `AI_ENABLED=false` and no API keys are needed.
+
+## Observed environment (2026-12-16)
+
+Node v24.22.1, Corepack 0.36.0, global Yarn 1.22.22 (Corepack will supply Berry per project), Docker 29.9.3, Git 2.50.0.
+
+## Notes
+
+- Workspace packages build to `dist/` (CJS) for the API; the web app aliases them to source. `yarn build:packages` runs automatically before `typecheck`, `test` and `build`.
+- Yarn disables dependency install scripts by default here; packages that need them (esbuild, swc, prisma) are allowlisted in the root `package.json` `dependenciesMeta`.
