@@ -1,0 +1,21 @@
+{
+  "name": "@whatif/decision-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure deterministic decision engine (no framework, DB or browser deps)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@whatif/config": "workspace:*",
+    "typescript": "^5.9.0",
+    "vitest": "^3.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+// WhatIf Studio — Prisma schema. Domain models are added milestone by milestone
+// (User in M02, DecisionSpace in M03, ...). Migrations are committed.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Key/value store for operational metadata (e.g. seed marker). Not user data.
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_meta")
+}

@@ -1,0 +1,6 @@
+.yarn
+node_modules
+dist
+coverage
+yarn.lock
+docs/WHATIF_STUDIO_MASTER_IMPLEMENTATION_SPEC.md

@@ -1,0 +1,54 @@
+{
+  "name": "whatif-studio",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "yarn build:packages && yarn workspaces foreach -Ap -j unlimited --interlaced run dev",
+    "build:packages": "yarn workspaces foreach -At --include \"@whatif/{config,contracts,validation,decision-engine}\" run build",
+    "build": "yarn build:packages && yarn workspaces foreach -At --include \"@whatif/{api,web}\" run build",
+    "typecheck": "yarn build:packages && yarn workspaces foreach -Ap run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "yarn build:packages && yarn workspaces foreach -Ap run test",
+    "test:e2e": "echo \"E2E suite is introduced in M07\" && exit 1",
+    "db:generate": "yarn workspace @whatif/api db:generate",
+    "db:migrate": "yarn workspace @whatif/api db:migrate",
+    "db:seed": "yarn workspace @whatif/api db:seed",
+    "db:up": "docker compose up -d --wait"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0"
+  },
+  "dependenciesMeta": {
+    "@prisma/client": {
+      "built": true
+    },
+    "@prisma/engines": {
+      "built": true
+    },
+    "@swc/core": {
+      "built": true
+    },
+    "esbuild": {
+      "built": true
+    },
+    "prisma": {
+      "built": true
+    }
+  }
+}
