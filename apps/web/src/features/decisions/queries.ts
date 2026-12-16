@@ -36,6 +36,8 @@ export function useDecisionWrite<TVars>(id: string, fn: (vars: TVars) => Promise
     mutationFn: fn,
     onSuccess: (dto) => {
       qc.setQueryData(decisionKey(id), dto);
+      // Options and factors feed readiness, so it must be re-read after any decision change.
+      void qc.invalidateQueries({ queryKey: [...decisionKey(id), 'readiness'] });
       void qc.invalidateQueries({ queryKey: ['decisions'] });
     },
   });

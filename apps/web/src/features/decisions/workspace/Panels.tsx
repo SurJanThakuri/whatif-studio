@@ -3,6 +3,7 @@ import type { DecisionDto } from '@whatif/contracts';
 import { DECISION_LIMITS } from '@whatif/validation';
 import { Alert, Button, Card } from '@/components/ui';
 import { decisionsApi } from '../api';
+import { useReadiness } from '../../inputs/queries';
 import { useDecisionWrite } from '../queries';
 import type { Section, Selection } from './types';
 
@@ -253,10 +254,17 @@ export function OverviewPanel({
 }) {
   const activate = useDecisionWrite(decision.id, () => decisionsApi.activate(decision.id));
   const hasOptions = decision.options.length >= 2;
+  const readiness = useReadiness(decision.id);
+  const r = readiness.data;
   const steps: Array<[boolean, string, Section | null]> = [
     [decision.title.trim().length > 0, 'Name the decision', null],
     [hasOptions, 'Add at least two options', 'options'],
     [decision.factors.length > 0, 'Add the factors that matter (recommended)', 'factors'],
+    ...(r && r.requiredTotal > 0
+      ? ([
+          [r.ready, `Enter the required assumptions (${r.requiredProvided} of ${r.requiredTotal})`, 'inputs'],
+        ] as Array<[boolean, string, Section | null]>)
+      : []),
   ];
   return (
     <div className="space-y-4">
@@ -308,8 +316,8 @@ export function OverviewPanel({
       <Card>
         <h2 className="text-base font-semibold">What’s next</h2>
         <p className="mt-1 text-sm text-ink-700">
-          Assumptions, scenarios and comparisons aren’t available yet; they’re being built next. Nothing here
-          is a prediction — future results will be projections from the numbers you enter.
+          Scenarios and comparisons aren’t available yet; they’re being built next. Nothing here is a
+          prediction — future results will be projections from the assumptions you enter.
         </p>
       </Card>
     </div>

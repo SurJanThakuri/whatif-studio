@@ -22,8 +22,10 @@ Tooling: Vitest (unit/integration/components), Supertest (API), Playwright (E2E)
 
 They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL` (a disposable database; run `yarn db:migrate` against it first, with `DATABASE_URL` pointing at it).
 
-## Results to date (M03)
+## Results to date (M04)
 
-engine 1/1, validation 7/7, api 60/60, web 27/27.
+engine 1/1, contracts 6/6, validation 14/14, api 98/98, web 35/35.
+
+Published templates are guarded by a digest test (`packages/contracts/src/templates/templates.test.ts`): if it fails, you edited a published version — revert and add a new version.
 
 Owner-isolation pattern: for every resource family add a test where a second user calls every route and expects 404 with the owner’s data unchanged (see `apps/api/test/decisions.test.ts`).

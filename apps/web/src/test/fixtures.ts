@@ -43,3 +43,49 @@ export const summary = (d: DecisionDto): DecisionSummaryDto => ({
   archivedAt: d.archivedAt,
   deletedAt: d.deletedAt,
 });
+
+import type { AssumptionDto, ReadinessDto, VariableDto } from '@whatif/contracts';
+
+export const variable = (over: Partial<VariableDto> = {}): VariableDto => ({
+  id: 'c3333333-3333-4333-8333-333333333333',
+  key: 'currentMonthlyIncome',
+  label: 'Current monthly income',
+  description: 'Take-home income you receive now, per month.',
+  group: 'Today',
+  dataType: 'MONEY',
+  unit: 'per month',
+  currencyCode: 'USD',
+  required: true,
+  perOption: false,
+  minValue: '0',
+  maxValue: null,
+  sourceKind: 'TEMPLATE_DEFAULT',
+  sortOrder: 0,
+  version: 1,
+  missingWarning: null,
+  ...over,
+});
+
+export const assumption = (over: Partial<AssumptionDto> = {}): AssumptionDto => ({
+  id: 'd4444444-4444-4444-8444-444444444444',
+  variableId: 'c3333333-3333-4333-8333-333333333333',
+  optionId: null,
+  scenarioId: null,
+  status: 'ESTIMATE',
+  value: '4000',
+  sourceDescription: null,
+  notes: null,
+  version: 1,
+  updatedAt: new Date().toISOString(),
+  ...over,
+});
+
+export const readiness = (over: Partial<ReadinessDto> = {}): ReadinessDto => ({
+  ready: false,
+  requiredTotal: 2,
+  requiredProvided: 0,
+  missing: [],
+  unknown: [],
+  issues: [],
+  ...over,
+});

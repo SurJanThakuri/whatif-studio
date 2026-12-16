@@ -20,21 +20,21 @@ model AppMeta {
 
 /// Registered account. Soft-deleted via deletedAt; purged after the retention window.
 model User {
-  id                      String    @id @default(uuid()) @db.Uuid
-  email                   String    @unique
-  passwordHash            String    @map("password_hash")
-  emailVerifiedAt         DateTime? @map("email_verified_at")
-  displayName             String?   @map("display_name")
-  locale                  String    @default("en")
-  timezone                String    @default("UTC")
+  id                    String    @id @default(uuid()) @db.Uuid
+  email                 String    @unique
+  passwordHash          String    @map("password_hash")
+  emailVerifiedAt       DateTime? @map("email_verified_at")
+  displayName           String?   @map("display_name")
+  locale                String    @default("en")
+  timezone              String    @default("UTC")
   /// Display preference only; never silently applied to a financial decision.
-  preferredCurrency       String?   @map("preferred_currency")
+  preferredCurrency     String?   @map("preferred_currency")
   /// Explicit consent to AI processing. Off by default.
-  aiAssistanceEnabled     Boolean   @default(false) @map("ai_assistance_enabled")
-  onboardingCompletedAt   DateTime? @map("onboarding_completed_at")
-  createdAt               DateTime  @default(now()) @map("created_at")
-  updatedAt               DateTime  @updatedAt @map("updated_at")
-  deletedAt               DateTime? @map("deleted_at")
+  aiAssistanceEnabled   Boolean   @default(false) @map("ai_assistance_enabled")
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
 
   sessions                Session[]
   passwordResetTokens     PasswordResetToken[]
@@ -134,31 +134,33 @@ enum FactorDirection {
 
 /// A decision workspace. Every query must be scoped by ownerUserId.
 model DecisionSpace {
-  id                 String           @id @default(uuid()) @db.Uuid
-  ownerUserId        String           @map("owner_user_id") @db.Uuid
-  title              String
-  description        String           @default("")
-  category           DecisionCategory
-  status             DecisionStatus   @default(DRAFT)
+  id                  String           @id @default(uuid()) @db.Uuid
+  ownerUserId         String           @map("owner_user_id") @db.Uuid
+  title               String
+  description         String           @default("")
+  category            DecisionCategory
+  status              DecisionStatus   @default(DRAFT)
   /// Status to return to when an archived decision is restored.
-  statusBeforeArchive DecisionStatus? @map("status_before_archive")
-  targetDecisionDate DateTime?        @map("target_decision_date") @db.Date
-  reviewAt           DateTime?        @map("review_at") @db.Date
+  statusBeforeArchive DecisionStatus?  @map("status_before_archive")
+  targetDecisionDate  DateTime?        @map("target_decision_date") @db.Date
+  reviewAt            DateTime?        @map("review_at") @db.Date
   /// Pinned at creation in M04; templates never silently rewrite existing decisions.
-  templateId         String?          @map("template_id")
-  templateVersion    String?          @map("template_version")
+  templateId          String?          @map("template_id")
+  templateVersion     String?          @map("template_version")
   /// Set by the outcome workflow (M09); must reference an active option of this decision.
-  selectedOptionId   String?          @map("selected_option_id") @db.Uuid
+  selectedOptionId    String?          @map("selected_option_id") @db.Uuid
   /// Optimistic concurrency token, incremented on every update of the aggregate row.
-  version            Int              @default(1)
-  createdAt          DateTime         @default(now()) @map("created_at")
-  updatedAt          DateTime         @updatedAt @map("updated_at")
-  archivedAt         DateTime?        @map("archived_at")
-  deletedAt          DateTime?        @map("deleted_at")
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+  archivedAt          DateTime?        @map("archived_at")
+  deletedAt           DateTime?        @map("deleted_at")
 
-  owner   User             @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
-  options DecisionOption[]
-  factors DecisionFactor[]
+  owner       User                 @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  options     DecisionOption[]
+  factors     DecisionFactor[]
+  variables   DecisionVariable[]
+  assumptions DecisionAssumption[]
 
   @@index([ownerUserId, deletedAt, updatedAt(sort: Desc)])
   @@map("decision_spaces")
@@ -176,7 +178,8 @@ model DecisionOption {
   updatedAt       DateTime  @updatedAt @map("updated_at")
   archivedAt      DateTime? @map("archived_at")
 
-  decision DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  decision    DecisionSpace        @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  assumptions DecisionAssumption[]
 
   @@index([decisionSpaceId, sortOrder])
   @@map("decision_options")
@@ -200,4 +203,88 @@ model DecisionFactor {
 
   @@index([decisionSpaceId, sortOrder])
   @@map("decision_factors")
+}
+
+enum VariableDataType {
+  MONEY
+  DECIMAL
+  INTEGER
+  PERCENT
+  BOOLEAN
+  DATE
+  TEXT
+}
+
+enum VariableSourceKind {
+  USER
+  AI_SUGGESTED
+  TEMPLATE_DEFAULT
+}
+
+/// UNKNOWN carries no value and is never treated as zero.
+enum AssumptionStatus {
+  CONFIRMED
+  ESTIMATE
+  ASSUMPTION
+  UNKNOWN
+}
+
+/// A value that can vary. Copied from the pinned template at decision creation, so later template versions
+/// never change an existing decision. dataType is immutable.
+model DecisionVariable {
+  id              String             @id @default(uuid()) @db.Uuid
+  decisionSpaceId String             @map("decision_space_id") @db.Uuid
+  key             String
+  label           String
+  description     String             @default("")
+  groupName       String             @default("General") @map("group_name")
+  dataType        VariableDataType   @map("data_type")
+  unit            String?
+  currencyCode    String?            @map("currency_code")
+  required        Boolean            @default(false)
+  perOption       Boolean            @default(false) @map("per_option")
+  /// Decimal strings, inclusive bounds.
+  minValue        String?            @map("min_value")
+  maxValue        String?            @map("max_value")
+  missingWarning  String?            @map("missing_warning")
+  sourceKind      VariableSourceKind @default(USER) @map("source_kind")
+  sortOrder       Int                @map("sort_order")
+  version         Int                @default(1)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  archivedAt      DateTime?          @map("archived_at")
+
+  decision    DecisionSpace        @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  assumptions DecisionAssumption[]
+
+  @@unique([decisionSpaceId, key])
+  @@index([decisionSpaceId, sortOrder])
+  @@map("decision_variables")
+}
+
+/// The value of a variable, with provenance. scenarioId NULL = decision baseline (scenario overrides: M06, which
+/// adds the foreign key). optionId is set only for per-option variables. The baseline uniqueness rule is a partial
+/// unique index created in SQL (see the migration).
+model DecisionAssumption {
+  id                String           @id @default(uuid()) @db.Uuid
+  decisionSpaceId   String           @map("decision_space_id") @db.Uuid
+  variableId        String           @map("variable_id") @db.Uuid
+  optionId          String?          @map("option_id") @db.Uuid
+  scenarioId        String?          @map("scenario_id") @db.Uuid
+  status            AssumptionStatus
+  /// NULL exactly when status is UNKNOWN.
+  valueJson         Json?            @map("value_json")
+  sourceDescription String?          @map("source_description")
+  notes             String?
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  decision DecisionSpace    @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  variable DecisionVariable @relation(fields: [variableId], references: [id], onDelete: Cascade)
+  option   DecisionOption?  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSpaceId])
+  @@index([variableId])
+  @@map("decision_assumptions")
 }

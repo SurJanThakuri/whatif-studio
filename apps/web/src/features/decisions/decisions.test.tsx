@@ -10,6 +10,38 @@ const me = { 'GET /users/me': () => ({ body: { user } }) };
 const LIST = 'GET /decisions?view=active&limit=20';
 const d = decision();
 const url = `/decisions/${d.id}`;
+const templates = {
+  'GET /templates': () => ({
+    body: {
+      templates: [
+        {
+          id: 'career-v1',
+          version: '1.0.0',
+          category: 'CAREER',
+          title: 'Career',
+          description: '',
+          defaultOptionNames: [
+            'Stay in current role',
+            'Change job or career',
+            'Retrain before transitioning',
+          ],
+          variableCount: 11,
+          requiredVariableCount: 5,
+        },
+        {
+          id: 'custom-v1',
+          version: '1.0.0',
+          category: 'CUSTOM',
+          title: 'Custom',
+          description: '',
+          defaultOptionNames: [],
+          variableCount: 0,
+          requiredVariableCount: 0,
+        },
+      ],
+    },
+  }),
+};
 
 describe('dashboard', () => {
   it('shows a helpful empty state with a create action', async () => {
@@ -65,6 +97,7 @@ describe('new decision', () => {
     const created = decision({ title: 'My move' });
     const calls = mockApi({
       ...me,
+      ...templates,
       'POST /decisions': () => ({ status: 201, body: created }),
       [`GET ${url}`]: () => ({ body: created }),
       [LIST]: () => ({ body: { items: [], nextCursor: null } }),
@@ -111,6 +144,11 @@ describe('workspace', () => {
       ...me,
       [`GET ${url}`]: () => ({ body: dec }),
       [LIST]: () => ({ body: { items: [], nextCursor: null } }),
+      [`GET ${url}/variables`]: () => ({ body: { variables: [] } }),
+      [`GET ${url}/assumptions`]: () => ({ body: { assumptions: [] } }),
+      [`GET ${url}/readiness`]: () => ({
+        body: { ready: false, requiredTotal: 0, requiredProvided: 0, missing: [], unknown: [], issues: [] },
+      }),
       ...extra,
     });
 

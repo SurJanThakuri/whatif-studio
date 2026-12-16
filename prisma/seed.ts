@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { PrismaClient } from '@prisma/client';
+import { getTemplateForCategory } from '@whatif/contracts';
 import { PasswordHasher } from '../apps/api/src/modules/auth/password-hasher';
+import { variableSeed } from '../apps/api/src/modules/inputs/inputs.service';
 
 /**
  * Idempotent, DEVELOPMENT ONLY. Creates a demo account with one sample decision so the dashboard is not empty.
@@ -45,15 +47,18 @@ async function main() {
         },
       }));
 
+    const career = getTemplateForCategory('CAREER');
     const existing = await prisma.decisionSpace.count({ where: { ownerUserId: user.id } });
     if (existing === 0) {
-      await prisma.decisionSpace.create({
+      const created = await prisma.decisionSpace.create({
         data: {
           ownerUserId: user.id,
           title: 'Should I move into product design?',
           description: 'Sample decision: compare staying in my current role with transitioning.',
           category: 'CAREER',
           status: 'ACTIVE',
+          templateId: career.id,
+          templateVersion: career.version,
           options: {
             create: [
               { name: 'Stay in current role', sortOrder: 0 },
@@ -70,6 +75,7 @@ async function main() {
           },
         },
       });
+      await prisma.decisionVariable.createMany({ data: variableSeed(created.id, career.variables, null) });
     }
     process.stdout.write(`Seed complete. Demo login: ${DEMO_EMAIL} / ${DEMO_PASSWORD}\n`);
   } finally {

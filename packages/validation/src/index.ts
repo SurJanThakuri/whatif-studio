@@ -12,3 +12,4 @@ export const aiEnabledFlagSchema = z
 
 export * from './auth';
 export * from './decisions';
+export * from './inputs';

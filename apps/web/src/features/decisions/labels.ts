@@ -21,13 +21,16 @@ export const STATUS_LABEL: Record<DecisionStatus, string> = {
   ARCHIVED: 'Archived',
 };
 
-/**
- * Starter option suggestions per category. Transitional: M04 replaces these with versioned templates.
- * The user can rename, remove or add options freely.
- */
-export const STARTER_OPTIONS: Record<DecisionCategory, string[]> = {
-  CAREER: ['Stay in current role', 'Change job or career', 'Retrain before transitioning'],
-  EDUCATION: ['Continue working', 'Study locally', 'Study abroad', 'Work while studying'],
-  PURCHASE: ['Buy outright', 'Finance the purchase', 'Rent or use an alternative', 'Delay the purchase'],
-  CUSTOM: ['', ''],
-};
+export const STATUS_HELP = {
+  CONFIRMED: 'A figure you know for sure (a contract, a statement).',
+  ESTIMATE: 'Your best estimate.',
+  ASSUMPTION: 'A guess you are choosing to work with.',
+  UNKNOWN: 'You don’t know yet. This is not the same as zero.',
+} as const;
+
+export const ASSUMPTION_STATUS_LABEL = {
+  CONFIRMED: 'Confirmed',
+  ESTIMATE: 'Estimate',
+  ASSUMPTION: 'Assumption',
+  UNKNOWN: 'Unknown',
+} as const;

@@ -1,6 +1,11 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Prisma, type DecisionSpace } from '@prisma/client';
-import type { DecisionDto, DecisionSummaryDto, Page } from '@whatif/contracts';
+import {
+  getTemplateForCategory,
+  type DecisionDto,
+  type DecisionSummaryDto,
+  type Page,
+} from '@whatif/contracts';
 import {
   DECISION_LIMITS,
   type CreateDecisionInput,
@@ -15,6 +20,7 @@ import { DomainException } from '../../common/http-exception.filter';
 import { APP_ENV, type AppEnv } from '../../config/env';
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { variableSeed } from '../inputs/inputs.service';
 import { toDecisionDto, toSummaryDto } from './decisions.mapper';
 
 const DAY_MS = 86_400_000;
@@ -98,7 +104,14 @@ export class DecisionsService implements OnModuleInit, OnModuleDestroy {
   // ---------- decision aggregate ----------
 
   async create(userId: string, input: CreateDecisionInput): Promise<DecisionDto> {
+    // The template version is pinned here; later template versions never alter this decision.
+    const template = getTemplateForCategory(input.category);
+    const optionNames = input.options ?? template.defaultOptions.map((o) => o.name);
     const id = await this.prisma.$transaction(async (tx) => {
+      const owner = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { preferredCurrency: true },
+      });
       const d = await tx.decisionSpace.create({
         data: {
           ownerUserId: userId,
@@ -106,10 +119,21 @@ export class DecisionsService implements OnModuleInit, OnModuleDestroy {
           description: input.description ?? '',
           category: input.category,
           targetDecisionDate: toDate(input.targetDecisionDate) ?? null,
-          options: { create: (input.options ?? []).map((name, i) => ({ name, sortOrder: i })) },
+          templateId: template.id,
+          templateVersion: template.version,
+          options: { create: optionNames.map((name, i) => ({ name, sortOrder: i })) },
         },
       });
-      await this.record(userId, d.id, 'decision.created', { category: input.category }, tx);
+      await tx.decisionVariable.createMany({
+        data: variableSeed(d.id, template.variables, owner.preferredCurrency),
+      });
+      await this.record(
+        userId,
+        d.id,
+        'decision.created',
+        { category: input.category, templateId: template.id, templateVersion: template.version },
+        tx,
+      );
       return d.id;
     });
     return this.load(userId, id);

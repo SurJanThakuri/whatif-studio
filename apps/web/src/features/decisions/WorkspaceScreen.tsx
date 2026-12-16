@@ -12,6 +12,9 @@ import {
 } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ApiError } from '@/lib/api';
+import { InputsPanel } from '../inputs/InputsPanel';
+import { NewVariableForm, VariableForm } from '../inputs/VariableForms';
+import { useVariables } from '../inputs/queries';
 import { decisionsApi } from './api';
 import { CATEGORY_LABEL } from './labels';
 import { decisionKey, useDecision, useDecisionWrite } from './queries';
@@ -25,6 +28,7 @@ const SECTIONS: Array<[Section, string]> = [
   ['overview', 'Overview'],
   ['options', 'Options'],
   ['factors', 'Factors'],
+  ['inputs', 'Assumptions'],
 ];
 
 export function WorkspaceScreen() {
@@ -38,6 +42,7 @@ export function WorkspaceScreen() {
     window.matchMedia('(min-width: 1024px)').matches ? { kind: 'decision' } : null,
   );
   const [confirm, setConfirm] = useState<null | 'archive' | 'delete'>(null);
+  const variables = useVariables(id);
 
   const archive = useDecisionWrite(id, () => decisionsApi.archive(id));
   const restore = useDecisionWrite(id, () => decisionsApi.restore(id));
@@ -73,9 +78,13 @@ export function WorkspaceScreen() {
     selection?.kind === 'option' ? decision.options.find((o) => o.id === selection.id) : undefined;
   const factor =
     selection?.kind === 'factor' ? decision.factors.find((f) => f.id === selection.id) : undefined;
+  const variable =
+    selection?.kind === 'variable' ? variables.data?.variables.find((v) => v.id === selection.id) : undefined;
   // A selected item can disappear (removed elsewhere); fall back to the decision itself. On desktop the inspector always shows something.
   const effective: Selection =
-    (selection?.kind === 'option' && !option) || (selection?.kind === 'factor' && !factor)
+    (selection?.kind === 'option' && !option) ||
+    (selection?.kind === 'factor' && !factor) ||
+    (selection?.kind === 'variable' && !variable)
       ? { kind: 'decision' }
       : (selection ?? { kind: 'decision' });
   const select = (s: Selection) => setSelection(s);
@@ -97,6 +106,16 @@ export function WorkspaceScreen() {
         readOnly={readOnly}
         onDone={() => setSelection({ kind: 'decision' })}
       />
+    ) : effective.kind === 'variable' && variable ? (
+      <VariableForm
+        key={`${variable.id}-${variable.version}`}
+        decisionId={decision.id}
+        variable={variable}
+        readOnly={readOnly}
+        onDone={() => setSelection({ kind: 'decision' })}
+      />
+    ) : effective.kind === 'newVariable' ? (
+      <NewVariableForm decisionId={decision.id} onDone={() => setSelection({ kind: 'decision' })} />
     ) : (
       <DecisionForm key={`d-${decision.version}`} decision={decision} readOnly={readOnly} />
     );
@@ -105,7 +124,11 @@ export function WorkspaceScreen() {
       ? 'Edit option'
       : effective.kind === 'factor'
         ? 'Edit factor'
-        : 'Decision details';
+        : effective.kind === 'variable'
+          ? 'Input details'
+          : effective.kind === 'newVariable'
+            ? 'Add an input'
+            : 'Decision details';
 
   return (
     <div className="flex h-dvh flex-col bg-canvas">
@@ -216,6 +239,9 @@ export function WorkspaceScreen() {
             )}
             {section === 'options' && (
               <OptionsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
+            )}
+            {section === 'inputs' && (
+              <InputsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
             )}
             {section === 'factors' && (
               <FactorsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />

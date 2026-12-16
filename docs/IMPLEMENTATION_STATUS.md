@@ -3,26 +3,26 @@
 Last updated: 2026-12-16. Never mark a milestone complete without executed evidence.
 Legend: `pending` · `in progress` · `blocked` · `complete`
 
-| Milestone                                     | Status           | Tests                                                        | Notes                                                 |
-| --------------------------------------------- | ---------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| M00 Repository discovery & product setup      | complete         | n/a (docs only)                                              | See report below                                      |
-| M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped | CI workflow written but not yet run on a remote       |
-| M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed          | See M02 report; browser smoke test not done           |
-| M03 Core decision workspace                   | complete (local) | engine 1, validation 7, api 60, web 27 — all passed          | See M03 report; no browser/E2E run yet                |
-| M04 Variables, assumptions & templates        | pending          | —                                                            |                                                       |
-| M05 Decision engine v1                        | pending          | —                                                            |                                                       |
-| M06 Scenario management                       | pending          | —                                                            |                                                       |
-| M07 Visual workspace & comparison             | pending          | —                                                            | Critical vertical slice + E2E                         |
-| M07.5 Product validation & calculation review | pending          | —                                                            | Not defined in the supplied spec — see DECISIONS D-01 |
-| M08 Sensitivity & explanations                | pending          | —                                                            |                                                       |
-| M09 Outcomes, actions & reviews               | pending          | —                                                            |                                                       |
-| M10 Optional AI assistance                    | pending          | —                                                            | Adapter only; `AI_ENABLED=false`                      |
-| M11 Exports, entitlements & monetization      | pending          | —                                                            | Payments stay disabled                                |
-| M12 Hardening, beta & release                 | pending          | —                                                            |                                                       |
+| Milestone                                     | Status           | Tests                                                             | Notes                                                 |
+| --------------------------------------------- | ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
+| M00 Repository discovery & product setup      | complete         | n/a (docs only)                                                   | See report below                                      |
+| M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped      | CI workflow written but not yet run on a remote       |
+| M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed               | See M02 report; browser smoke test not done           |
+| M03 Core decision workspace                   | complete (local) | engine 1, validation 7, api 60, web 27 — all passed               | See M03 report; no browser/E2E run yet                |
+| M04 Variables, assumptions & templates        | complete (local) | contracts 6, validation 14, api 98, web 35, engine 1 — all passed | See M04 report; no browser/E2E run yet                |
+| M05 Decision engine v1                        | pending          | —                                                                 |                                                       |
+| M06 Scenario management                       | pending          | —                                                                 |                                                       |
+| M07 Visual workspace & comparison             | pending          | —                                                                 | Critical vertical slice + E2E                         |
+| M07.5 Product validation & calculation review | pending          | —                                                                 | Not defined in the supplied spec — see DECISIONS D-01 |
+| M08 Sensitivity & explanations                | pending          | —                                                                 |                                                       |
+| M09 Outcomes, actions & reviews               | pending          | —                                                                 |                                                       |
+| M10 Optional AI assistance                    | pending          | —                                                                 | Adapter only; `AI_ENABLED=false`                      |
+| M11 Exports, entitlements & monetization      | pending          | —                                                                 | Payments stay disabled                                |
+| M12 Hardening, beta & release                 | pending          | —                                                                 |                                                       |
 
 ## Current milestone
 
-M00–M03 complete (locally verified). M04 next.
+M00–M04 complete (locally verified). M05 (decision engine v1) next.
 
 ## M00 report
 
@@ -90,6 +90,18 @@ M00–M03 complete (locally verified). M04 next.
 **Executed results.** format, lint, typecheck, build passed. Tests: validation 7/7, API 60/60 (cross-user 404 on all 14 decision/option/factor routes, option reached through another of my decisions, malformed ids, stale-version and simultaneous-edit conflicts, limits, lifecycle, retention purge, account purge cascade, pagination without duplicates), web 27/27. Tests found two real bugs, fixed: a soft-deleted decision was still readable by id; sign-up with a blank optional name (M02). Smoke test over real HTTP against the running dev API: login as the demo user and list decisions worked.
 
 **Known limitations.** UI not exercised in a real browser (Playwright arrives in M07); layout breakpoints verified only through the component tests’ viewport stubs. Reordering uses up/down buttons (accessible) rather than drag-and-drop. `selectedOptionId` is validated in M09 when outcomes exist. Dashboard has no search.
+
+## M04 report (complete — verified locally)
+
+**Implemented.** Versioned, immutable template registry (`career-v1`, `education-v1`, `purchase-v1`, `custom-v1`, each 1.0.0) in `@whatif/contracts`; the template version is pinned to a decision at creation and its variables are copied into the decision, so later template versions never alter existing decisions. Typed variables (money, decimal, integer, percent, boolean, date, text) with units, bounds, required flag and per-option scope; assumptions with provenance (confirmed / estimate / assumption / unknown, source, notes). Unknown has no value and is enforced distinct from zero in the API _and_ by a database CHECK. Baseline and scenario-aware resolution (pure function, unit tested; scenario rows arrive in M06). Calculation readiness: missing / unknown / invalid inputs, per-template cross-field rules (error or warning), currency, option count. Web: new-decision options come from the template; workspace **Assumptions** tab with grouped input forms (units, help, required marks, status selector, source & notes), a readiness card in words, currency picker, per-option editors, input inspector (edit label/help/unit/limits/required, remove) and add-your-own-input form. Drafts live in local state so validation, conflict and network errors never discard typing.
+
+**Migration.** `20261216074330_inputs_templates` (decision_variables, decision_assumptions + enums; partial unique index for one baseline value per variable/option; CHECK that UNKNOWN ⇔ no value). Applied to dev and test databases; `prisma migrate diff` reports no drift.
+
+**API.** `GET /templates`, `GET /templates/:id`, `GET /templates/:id/versions/:version`; `GET/POST /decisions/:id/variables`, `PATCH/DELETE .../variables/:variableId`, `POST .../currency`; `GET/PUT /decisions/:id/assumptions` (bulk, all-or-nothing), `DELETE .../assumptions/:assumptionId?version=`; `GET .../readiness`.
+
+**Executed results.** format, lint, typecheck, build passed. Tests: contracts 6/6 (digest test fails if a published template version is edited), validation 14/14 (decimal comparison, bounds, unknown/value rules), API 98/98 (validation with field errors, all-or-nothing writes, unknown vs zero incl. the DB constraint, stale/missing expectedVersion conflicts, two simultaneous first writes → exactly one wins, per-option values, archived-option exclusion, cross-user 404 on all 9 inputs routes with data unchanged, archived read-only, audit trail carries no values, readiness rules per template), web 35/35. Smoke test over real HTTP against the running dev API: login, `/templates`, and readiness for the seeded decision (7 required inputs, 0 provided).
+
+**Known limitations.** No standalone Templates page (templates drive the new-decision flow and API only). No browser/E2E run yet. Scenario overrides are resolved by tested code but there are no scenarios until M06 (the `scenario_id` foreign key is added then). Template rules compare two inputs only; no formula language. Variables for custom decisions are user-defined; no AI suggestions (M10). Decisions created before M04 are pinned to their category’s current template the first time their inputs are opened (D-21).
 
 ## Blockers
 

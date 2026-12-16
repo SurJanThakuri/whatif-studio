@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -8,7 +9,8 @@ import { DECISION_LIMITS, decisionCategorySchema } from '@whatif/validation';
 import { Alert, Button, Card, TextField } from '@/components/ui';
 import { applyFieldErrors, generalMessage } from '@/features/auth/forms';
 import { decisionsApi } from './api';
-import { CATEGORY_BLURB, CATEGORY_LABEL, STARTER_OPTIONS } from './labels';
+import { useTemplates } from '../inputs/queries';
+import { CATEGORY_BLURB, CATEGORY_LABEL } from './labels';
 import { decisionKey } from './queries';
 
 const formSchema = z.object({
@@ -25,7 +27,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as DecisionCategory[];
-const toFields = (c: DecisionCategory) => STARTER_OPTIONS[c].map((name) => ({ name }));
+const BLANK = [{ name: '' }, { name: '' }];
 
 export function NewDecisionScreen() {
   const navigate = useNavigate();
@@ -37,11 +39,25 @@ export function NewDecisionScreen() {
       description: '',
       category: 'CAREER',
       targetDecisionDate: '',
-      options: toFields('CAREER'),
+      options: [],
     },
   });
   const options = useFieldArray({ control: form.control, name: 'options' });
   const category = useWatch({ control: form.control, name: 'category' });
+  const templates = useTemplates();
+  const suggestions = (c: DecisionCategory) => {
+    const names = templates.data?.templates.find((t) => t.category === c)?.defaultOptionNames ?? [];
+    return names.length > 0 ? names.map((name) => ({ name })) : BLANK;
+  };
+  // Fill the template's suggestions once they arrive, unless the user already started typing options.
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (templates.data && !seeded.current && !form.formState.dirtyFields.options) {
+      seeded.current = true;
+      options.replace(suggestions(form.getValues('category')));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templates.data]);
   const create = useMutation({
     onError: (e) => applyFieldErrors(e, form.setError),
     mutationFn: (v: FormValues) =>
@@ -64,7 +80,7 @@ export function NewDecisionScreen() {
   function pickCategory(c: DecisionCategory) {
     form.setValue('category', c);
     // Only swap the starter list if the user hasn't customised it.
-    if (!form.formState.dirtyFields.options) options.replace(toFields(c));
+    if (!form.formState.dirtyFields.options) options.replace(suggestions(c));
   }
 
   return (
@@ -121,8 +137,8 @@ export function NewDecisionScreen() {
         <Card>
           <h2 className="text-base font-semibold">Options</h2>
           <p className="mt-1 text-sm text-ink-700">
-            The alternatives you’re choosing between. These are suggestions — rename, remove or add your own.
-            You’ll need at least two to start exploring.
+            The alternatives you’re choosing between. These come from the {CATEGORY_LABEL[category]} template
+            as suggestions — rename, remove or add your own. You’ll need at least two to start exploring.
           </p>
           <ul className="mt-4 space-y-3">
             {options.fields.map((f, i) => (
