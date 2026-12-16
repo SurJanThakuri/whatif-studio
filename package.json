@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "yarn build:packages && yarn workspaces foreach -Ap run test",
-    "test:e2e": "echo \"E2E suite is introduced in M07\" && exit 1",
+    "test:e2e": "playwright test",
     "db:generate": "yarn workspace @whatif/api db:generate",
     "db:migrate": "yarn workspace @whatif/api db:migrate",
     "db:seed": "yarn workspace @whatif/api db:seed",
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "^1.66.0",
     "eslint": "^9.0.0",
     "eslint-plugin-react-hooks": "^5.0.0",
     "globals": "^16.0.0",

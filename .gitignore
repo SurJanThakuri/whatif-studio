@@ -30,3 +30,7 @@ playwright-report/
 test-results/
 .claude/settings.local.json
 .vscode/
+
+# end-to-end output
+test-results/
+playwright-report/

@@ -13,6 +13,7 @@ import {
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ApiError } from '@/lib/api';
 import { InputsPanel } from '../inputs/InputsPanel';
+import { ResultsPanel } from '../results/ResultsPanel';
 import { NewVariableForm, VariableForm } from '../inputs/VariableForms';
 import { useVariables } from '../inputs/queries';
 import { decisionsApi } from './api';
@@ -29,6 +30,7 @@ const SECTIONS: Array<[Section, string]> = [
   ['options', 'Options'],
   ['factors', 'Factors'],
   ['inputs', 'Assumptions'],
+  ['results', 'Results'],
 ];
 
 export function WorkspaceScreen() {
@@ -219,7 +221,11 @@ export function WorkspaceScreen() {
 
         {/* Center canvas */}
         <main className="min-w-0 overflow-y-auto p-4 md:p-6">
-          <div role="tablist" aria-label="Decision sections" className="mb-4 flex gap-1 border-b border-line">
+          <div
+            role="tablist"
+            aria-label="Decision sections"
+            className="mb-4 flex gap-1 overflow-x-auto border-b border-line"
+          >
             {SECTIONS.map(([key, label]) => (
               <button
                 key={key}
@@ -233,7 +239,7 @@ export function WorkspaceScreen() {
               </button>
             ))}
           </div>
-          <div className="mx-auto max-w-2xl space-y-4">
+          <div className={`mx-auto space-y-4 ${section === 'results' ? 'max-w-4xl' : 'max-w-2xl'}`}>
             {section === 'overview' && (
               <OverviewPanel decision={decision} readOnly={readOnly} goTo={setSection} />
             )}
@@ -243,6 +249,7 @@ export function WorkspaceScreen() {
             {section === 'inputs' && (
               <InputsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
             )}
+            {section === 'results' && <ResultsPanel decision={decision} />}
             {section === 'factors' && (
               <FactorsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
             )}

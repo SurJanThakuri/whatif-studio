@@ -31,7 +31,11 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
 
-## Current state (M06)
+## Current state (M07)
+
+M06 plus the **Results** tab (`features/results`). `metrics.ts` is the only place that reads model result shapes on the client (pure, unit-tested; unknown models → no view). `ResultsPanel` fetches the latest results of the baseline and each active scenario, applies the comparison rule (`blockers`), and renders chart (`EChart.tsx`, lazy), summary and table from the same data. End-to-end tests live in `e2e/` and run against their own servers (`playwright.config.ts`).
+
+## M06 detail
 
 M05 plus **scenarios** (`modules/scenarios`, `features/scenarios`). Baseline rows have `scenario_id = null`; a scenario owns only override rows (partial unique index: one per scenario/input/option). `InputsService` takes an optional scenario id and returns baseline + that scenario’s overrides; `resolveAssumptions(rows, scenarioId)` (pure) applies the override-beats-baseline rule, including override-to-UNKNOWN. `SimulationsService` shares one `load` + `assemble` path between calculating and the staleness check, both inside a repeatable-read transaction. Web query keys: the scenario assumptions/readiness keys extend the baseline keys, so a baseline write invalidates every scenario’s view; the selected scenario lives in the URL (`?scenario=`).
 
