@@ -17,14 +17,12 @@ async function user() {
 type Agent = Awaited<ReturnType<typeof user>>['agent'];
 
 async function newDecision(agent: Agent, body: Record<string, unknown> = {}) {
-  const res = await agent
-    .post('/api/v1/decisions')
-    .send({
-      title: 'Should I change careers?',
-      category: 'CAREER',
-      options: ['Stay', 'Transition'],
-      ...body,
-    });
+  const res = await agent.post('/api/v1/decisions').send({
+    title: 'Should I change careers?',
+    category: 'CAREER',
+    options: ['Stay', 'Transition'],
+    ...body,
+  });
   expect(res.status).toBe(201);
   return res.body as import('@whatif/contracts').DecisionDto;
 }
