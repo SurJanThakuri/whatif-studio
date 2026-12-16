@@ -34,3 +34,12 @@ Node v24.22.1, Corepack 0.36.0, global Yarn 1.22.22 (Corepack will supply Berry 
 
 - Workspace packages build to `dist/` (CJS) for the API; the web app aliases them to source. `yarn build:packages` runs automatically before `typecheck`, `test` and `build`.
 - Yarn disables dependency install scripts by default here; packages that need them (esbuild, swc, prisma) are allowlisted in the root `package.json` `dependenciesMeta`.
+
+## Local database (Docker)
+```
+yarn db:up                       # starts Postgres on host port 5433 (container whatif-postgres)
+yarn db:migrate && yarn db:seed  # dev database "whatif"
+docker exec whatif-postgres psql -U whatif -d whatif -c "CREATE DATABASE whatif_test"
+DATABASE_URL=<whatif_test url> yarn db:migrate   # once, for the test database
+```
+Run API tests with `TEST_DATABASE_URL` set to the `whatif_test` URL (see `.env.example`).
