@@ -4,6 +4,7 @@ import { AuditModule } from './infrastructure/audit/audit.module';
 import { EmailModule } from './infrastructure/email/email.module';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { DecisionsModule } from './modules/decisions/decisions.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Global()
@@ -12,7 +13,7 @@ export class AppModule {
   static forRoot(env: AppEnv): DynamicModule {
     return {
       module: AppModule,
-      imports: [PrismaModule, AuditModule, EmailModule, AuthModule, HealthModule],
+      imports: [PrismaModule, AuditModule, EmailModule, AuthModule, DecisionsModule, HealthModule],
       providers: [{ provide: APP_ENV, useValue: env }],
       exports: [APP_ENV],
     };

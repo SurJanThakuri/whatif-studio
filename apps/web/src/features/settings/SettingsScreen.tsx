@@ -13,6 +13,7 @@ import { Alert, Button, Card, TextField } from '@/components/ui';
 import { authApi } from '@/features/auth/api';
 import { applyFieldErrors, generalMessage } from '@/features/auth/forms';
 import { useSession, useSessionActions } from '@/features/auth/useSession';
+import { SystemStatus } from '@/features/health/SystemStatus';
 import { PreferencesForm } from './PreferencesForm';
 
 function ChangePasswordCard() {
@@ -146,6 +147,7 @@ export function SettingsScreen() {
       </Card>
       <VerifyEmailCard />
       <ChangePasswordCard />
+      <SystemStatus />
       <DeleteAccountCard />
     </div>
   );

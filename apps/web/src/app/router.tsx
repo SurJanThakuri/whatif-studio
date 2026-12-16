@@ -9,9 +9,11 @@ import {
 } from '@/features/auth/RecoveryScreens';
 import { OnboardingScreen } from '@/features/settings/OnboardingScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { DashboardScreen } from '@/features/decisions/DashboardScreen';
+import { NewDecisionScreen } from '@/features/decisions/NewDecisionScreen';
+import { WorkspaceScreen } from '@/features/decisions/WorkspaceScreen';
 import { AppShell } from '@/layouts/AppShell';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { HomeScreen } from '@/screens/HomeScreen';
 import { LandingScreen } from '@/screens/LandingScreen';
 import { NotFoundScreen } from '@/screens/NotFoundScreen';
 
@@ -37,11 +39,13 @@ export const routes: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       { path: 'onboarding', element: <OnboardingScreen /> },
+      { path: 'app/decisions/:id', element: <WorkspaceScreen /> },
       {
         path: 'app',
         element: <AppShell />,
         children: [
-          { index: true, element: <HomeScreen /> },
+          { index: true, element: <DashboardScreen /> },
+          { path: 'decisions/new', element: <NewDecisionScreen /> },
           { path: 'settings', element: <SettingsScreen /> },
         ],
       },

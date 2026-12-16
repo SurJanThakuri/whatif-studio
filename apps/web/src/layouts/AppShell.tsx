@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { OfflineBanner } from '@/components/ui';
 import { authApi } from '@/features/auth/api';
 import { useSession, useSessionActions } from '@/features/auth/useSession';
 
 const nav = [
-  { to: '/app', label: 'Home', end: true },
+  { to: '/app', label: 'Decisions', end: true },
   { to: '/app/settings', label: 'Settings', end: false },
 ];
 
@@ -23,6 +24,9 @@ export function AppShell() {
   });
   return (
     <div className="flex min-h-full flex-col md:flex-row">
+      <div className="md:hidden">
+        <OfflineBanner />
+      </div>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-surface focus:p-2"
@@ -68,7 +72,10 @@ export function AppShell() {
         </button>
       </header>
       <main id="main" className="flex-1 px-4 py-8 md:px-10 md:py-12">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto max-w-3xl">
+          <div className="hidden md:block">
+            <OfflineBanner />
+          </div>
           <Outlet />
         </div>
       </main>

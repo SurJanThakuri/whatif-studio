@@ -54,7 +54,7 @@ describe('login', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('sam@example.test');
   });
 
-  it('signs in and lands on the app home', async () => {
+  it('signs in and lands on the dashboard', async () => {
     let signedIn = false;
     const calls = mockApi({
       'GET /users/me': () => (signedIn ? { body: { user } } : signedOut),
@@ -75,7 +75,7 @@ describe('login', () => {
     await userEvent.type(await screen.findByLabelText('Email'), 'SAM@example.test');
     await userEvent.type(screen.getByLabelText('Password'), 'a-long-enough-password');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
-    expect(await screen.findByRole('heading', { name: /hello, sam/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /your decisions/i })).toBeInTheDocument();
     const login = calls.find((c) => c.path === '/auth/login');
     expect(login?.body).toEqual({ email: 'sam@example.test', password: 'a-long-enough-password' });
   });

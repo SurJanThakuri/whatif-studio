@@ -36,10 +36,16 @@ Node v24.22.1, Corepack 0.36.0, global Yarn 1.22.22 (Corepack will supply Berry 
 - Yarn disables dependency install scripts by default here; packages that need them (esbuild, swc, prisma) are allowlisted in the root `package.json` `dependenciesMeta`.
 
 ## Local database (Docker)
+
 ```
 yarn db:up                       # starts Postgres on host port 5433 (container whatif-postgres)
 yarn db:migrate && yarn db:seed  # dev database "whatif"
 docker exec whatif-postgres psql -U whatif -d whatif -c "CREATE DATABASE whatif_test"
 DATABASE_URL=<whatif_test url> yarn db:migrate   # once, for the test database
 ```
+
 Run API tests with `TEST_DATABASE_URL` set to the `whatif_test` URL (see `.env.example`).
+
+## Demo data (development only)
+
+`yarn db:seed` creates `demo@whatif.local` (password `local-demo-password`, override with `SEED_DEMO_PASSWORD`) with one sample decision. It refuses to run when `NODE_ENV=production` or the database host is not local.

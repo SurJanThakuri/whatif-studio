@@ -23,6 +23,8 @@ const envSchema = z
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
     AUTH_RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).default(60),
     ACCOUNT_RETENTION_DAYS: z.coerce.number().int().min(0).default(30),
+    /** Soft-deleted decisions are permanently removed after this many days. */
+    DECISION_RETENTION_DAYS: z.coerce.number().int().min(0).default(30),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.EMAIL_TRANSPORT === 'console') {

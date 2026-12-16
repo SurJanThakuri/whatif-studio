@@ -8,7 +8,7 @@ Legend: `pending` · `in progress` · `blocked` · `complete`
 | M00 Repository discovery & product setup      | complete         | n/a (docs only)                                              | See report below                                      |
 | M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped | CI workflow written but not yet run on a remote       |
 | M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed          | See M02 report; browser smoke test not done           |
-| M03 Core decision workspace                   | pending          | —                                                            |                                                       |
+| M03 Core decision workspace                   | complete (local) | engine 1, validation 7, api 60, web 27 — all passed          | See M03 report; no browser/E2E run yet                |
 | M04 Variables, assumptions & templates        | pending          | —                                                            |                                                       |
 | M05 Decision engine v1                        | pending          | —                                                            |                                                       |
 | M06 Scenario management                       | pending          | —                                                            |                                                       |
@@ -22,7 +22,7 @@ Legend: `pending` · `in progress` · `blocked` · `complete`
 
 ## Current milestone
 
-M00–M02 complete (locally verified). M03 next.
+M00–M03 complete (locally verified). M04 next.
 
 ## M00 report
 
@@ -78,6 +78,18 @@ M00–M02 complete (locally verified). M03 next.
 **Executed results.** format:check, lint, typecheck, build: passed. Tests: validation 7/7, API 41/41 (real PostgreSQL; cross-user isolation, expired/revoked/garbage sessions, replayed cookies, CSRF, one-time reset token incl. concurrent use, enumeration-safe responses, rate limit 429, deletion and purge, audit contains no PII, route inventory proves default-deny), web 13/13. A real bug found by tests and fixed: health routes were blocked by default-deny; empty optional name blocked sign-up.
 
 **Known limitations.** Rate limiter is in-memory (single instance). No real email provider (D-10). Sign-up reveals whether an email exists (D-09, open). Cross-user tests for resource families begin in M03 (only the user resource exists). Web UI not exercised in a real browser yet; no Playwright E2E until M07. Tests now require `TEST_DATABASE_URL`.
+
+## M03 report (complete — verified locally)
+
+**Implemented.** Decision spaces (title, description, category, status lifecycle DRAFT→ACTIVE→ARCHIVED with restore, soft delete with recovery, target/review dates), options and factors (add, edit, reorder, archive/delete) with optimistic concurrency, cursor-paginated list (Active / Archived / Recently deleted), activation gate (needs two options). Web: dashboard (empty, loading, error, load-more states), new-decision flow with editable starter options, workspace with the desktop three-area layout (outline / canvas / inspector) and a mobile layout (tabs plus bottom-sheet editor), truthful save indicator ("Saved" only after server confirmation), conflict notice that preserves typed input, offline banner, confirm dialogs that state consequences. Dev-only seed (demo account + sample decision; refuses production or non-local databases).
+
+**Migration.** `20261216072920_decision_workspace` (decision_spaces, decision_options, decision_factors + enums), applied to a real PostgreSQL.
+
+**API.** `GET/POST /decisions`, `GET/PATCH/DELETE /decisions/:id`, `POST /decisions/:id/{activate,archive,restore}`, `POST /decisions/:id/options`, `POST .../options/reorder`, `PATCH/DELETE .../options/:optionId`, same for `/factors`.
+
+**Executed results.** format, lint, typecheck, build passed. Tests: validation 7/7, API 60/60 (cross-user 404 on all 14 decision/option/factor routes, option reached through another of my decisions, malformed ids, stale-version and simultaneous-edit conflicts, limits, lifecycle, retention purge, account purge cascade, pagination without duplicates), web 27/27. Tests found two real bugs, fixed: a soft-deleted decision was still readable by id; sign-up with a blank optional name (M02). Smoke test over real HTTP against the running dev API: login as the demo user and list decisions worked.
+
+**Known limitations.** UI not exercised in a real browser (Playwright arrives in M07); layout breakpoints verified only through the component tests’ viewport stubs. Reordering uses up/down buttons (accessible) rather than drag-and-drop. `selectedOptionId` is validated in M09 when outcomes exist. Dashboard has no search.
 
 ## Blockers
 

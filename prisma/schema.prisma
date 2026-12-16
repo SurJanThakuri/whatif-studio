@@ -39,6 +39,7 @@ model User {
   sessions                Session[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+  decisions               DecisionSpace[]
 
   @@index([deletedAt])
   @@map("users")
@@ -101,4 +102,102 @@ model AuditEvent {
 
   @@index([actorUserId, createdAt])
   @@map("audit_events")
+}
+
+enum DecisionCategory {
+  CAREER
+  EDUCATION
+  PURCHASE
+  CUSTOM
+}
+
+/// DELETED is represented by deletedAt (soft delete), not a status value.
+enum DecisionStatus {
+  DRAFT
+  ACTIVE
+  DECIDED
+  ARCHIVED
+}
+
+enum FactorType {
+  NUMERIC
+  QUALITATIVE
+  BOOLEAN
+  DATE
+  TEXT
+}
+
+enum FactorDirection {
+  HIGHER_IS_BETTER
+  LOWER_IS_BETTER
+}
+
+/// A decision workspace. Every query must be scoped by ownerUserId.
+model DecisionSpace {
+  id                 String           @id @default(uuid()) @db.Uuid
+  ownerUserId        String           @map("owner_user_id") @db.Uuid
+  title              String
+  description        String           @default("")
+  category           DecisionCategory
+  status             DecisionStatus   @default(DRAFT)
+  /// Status to return to when an archived decision is restored.
+  statusBeforeArchive DecisionStatus? @map("status_before_archive")
+  targetDecisionDate DateTime?        @map("target_decision_date") @db.Date
+  reviewAt           DateTime?        @map("review_at") @db.Date
+  /// Pinned at creation in M04; templates never silently rewrite existing decisions.
+  templateId         String?          @map("template_id")
+  templateVersion    String?          @map("template_version")
+  /// Set by the outcome workflow (M09); must reference an active option of this decision.
+  selectedOptionId   String?          @map("selected_option_id") @db.Uuid
+  /// Optimistic concurrency token, incremented on every update of the aggregate row.
+  version            Int              @default(1)
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  archivedAt         DateTime?        @map("archived_at")
+  deletedAt          DateTime?        @map("deleted_at")
+
+  owner   User             @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  options DecisionOption[]
+  factors DecisionFactor[]
+
+  @@index([ownerUserId, deletedAt, updatedAt(sort: Desc)])
+  @@map("decision_spaces")
+}
+
+/// An alternative the user is choosing between. Not a scenario.
+model DecisionOption {
+  id              String    @id @default(uuid()) @db.Uuid
+  decisionSpaceId String    @map("decision_space_id") @db.Uuid
+  name            String
+  description     String    @default("")
+  sortOrder       Int       @map("sort_order")
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  archivedAt      DateTime? @map("archived_at")
+
+  decision DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSpaceId, sortOrder])
+  @@map("decision_options")
+}
+
+/// A comparison criterion. weight is the user's own relative importance (1-10), a preference not a fact.
+model DecisionFactor {
+  id              String           @id @default(uuid()) @db.Uuid
+  decisionSpaceId String           @map("decision_space_id") @db.Uuid
+  name            String
+  description     String           @default("")
+  factorType      FactorType       @default(QUALITATIVE) @map("factor_type")
+  weight          Int?
+  direction       FactorDirection?
+  sortOrder       Int              @map("sort_order")
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  decision DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSpaceId, sortOrder])
+  @@map("decision_factors")
 }

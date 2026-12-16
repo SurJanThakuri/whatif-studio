@@ -22,6 +22,8 @@ Tooling: Vitest (unit/integration/components), Supertest (API), Playwright (E2E)
 
 They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL` (a disposable database; run `yarn db:migrate` against it first, with `DATABASE_URL` pointing at it).
 
-## Results to date (M02)
+## Results to date (M03)
 
-validation 7/7, api 41/41, engine 1/1, web 13/13.
+engine 1/1, validation 7/7, api 60/60, web 27/27.
+
+Owner-isolation pattern: for every resource family add a test where a second user calls every route and expects 404 with the owner’s data unchanged (see `apps/api/test/decisions.test.ts`).

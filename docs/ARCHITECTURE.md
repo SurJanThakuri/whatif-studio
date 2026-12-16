@@ -31,6 +31,6 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
 
-## Current state (M02)
+## Current state (M03)
 
-M01 foundation plus accounts: global guard chain (CSRF origin → auth rate limit → session, default deny), `@Public()` / `@Auth()` decorators, owner-scoping convention (`where: { id, ownerUserId: auth.userId }`; never a client-supplied owner), email adapter (console/memory/disabled), audit service, Zod validation pipe, standard error envelope with `fields`. No decision-domain features yet.
+M02 plus the decisions module: owner-scoped service (every query filters `ownerUserId`; foreign ids return 404 so existence is never revealed), optimistic concurrency via `version`, soft delete + retention purge, audit events. Web: feature folders `auth`, `settings`, `decisions` (dashboard, new-decision flow, workspace with inspector forms); all writes go through `useDecisionWrite`, which updates the cache only from the server response. No variables, scenarios or calculations yet.
