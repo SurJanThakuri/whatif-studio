@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from
 import type { Request, Response } from 'express';
 import type { ApiErrorBody } from '@whatif/contracts';
 import type { JsonLogger } from './logger';
+import { ValidationFailedException } from './validation-failed.exception';
 
 const CODE_BY_STATUS: Record<number, string> = {
   400: 'BAD_REQUEST',
@@ -12,6 +13,17 @@ const CODE_BY_STATUS: Record<number, string> = {
   422: 'VALIDATION_FAILED',
   429: 'RATE_LIMITED',
 };
+
+/** Carries a stable machine-readable code for domain errors (e.g. INVALID_CREDENTIALS). */
+export class DomainException extends HttpException {
+  constructor(
+    status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message, status);
+  }
+}
 
 /** Single consistent error format; never leaks stack traces or internals. */
 @Catch()
@@ -24,7 +36,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     const isHttp = exception instanceof HttpException;
     const status = isHttp ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const code = CODE_BY_STATUS[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_FAILED');
+    const code =
+      exception instanceof DomainException
+        ? exception.code
+        : (CODE_BY_STATUS[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_FAILED'));
     const message =
       status >= 500 ? 'Something went wrong on our side.' : isHttp ? exception.message : 'Request failed.';
 
@@ -34,6 +49,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     const body: ApiErrorBody = { error: { code, message, requestId: req.requestId } };
+    if (exception instanceof ValidationFailedException) body.error.fields = exception.fields;
+    res.setHeader('Cache-Control', 'no-store');
     res.status(status).json(body);
   }
 }

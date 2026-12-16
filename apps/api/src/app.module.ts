@@ -1,6 +1,20 @@
-import { Module } from '@nestjs/common';
+import { type DynamicModule, Global, Module } from '@nestjs/common';
+import { APP_ENV, type AppEnv } from './config/env';
+import { AuditModule } from './infrastructure/audit/audit.module';
+import { EmailModule } from './infrastructure/email/email.module';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 
-@Module({ imports: [PrismaModule, HealthModule] })
-export class AppModule {}
+@Global()
+@Module({})
+export class AppModule {
+  static forRoot(env: AppEnv): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [PrismaModule, AuditModule, EmailModule, AuthModule, HealthModule],
+      providers: [{ provide: APP_ENV, useValue: env }],
+      exports: [APP_ENV],
+    };
+  }
+}

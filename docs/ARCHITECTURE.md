@@ -31,6 +31,6 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
 
-## Current state (M01)
+## Current state (M02)
 
-Monorepo, web shell, API with health/request-id/logging/error envelope, Prisma + one operational table, CI definition. No domain features yet. Engine package contains only its version constant.
+M01 foundation plus accounts: global guard chain (CSRF origin → auth rate limit → session, default deny), `@Public()` / `@Auth()` decorators, owner-scoping convention (`where: { id, ownerUserId: auth.userId }`; never a client-supplied owner), email adapter (console/memory/disabled), audit service, Zod validation pipe, standard error envelope with `fields`. No decision-domain features yet.

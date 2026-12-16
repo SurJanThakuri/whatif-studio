@@ -1,9 +1,26 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { authApi } from '@/features/auth/api';
+import { useSession, useSessionActions } from '@/features/auth/useSession';
 
-const nav = [{ to: '/', label: 'Home' }];
+const nav = [
+  { to: '/app', label: 'Home', end: true },
+  { to: '/app/settings', label: 'Settings', end: false },
+];
 
-/** Responsive shell. Workspace-specific three-area layout is added in M03/M07. */
+/** Authenticated shell. The three-area decision workspace is layered into this in M03/M07. */
 export function AppShell() {
+  const { data: user } = useSession();
+  const { clear } = useSessionActions();
+  const navigate = useNavigate();
+  const logout = useMutation({
+    mutationFn: authApi.logout,
+    // Sign out locally even if the request fails; the server session expires on its own.
+    onSettled: () => {
+      clear();
+      navigate('/login', { replace: true });
+    },
+  });
   return (
     <div className="flex min-h-full flex-col md:flex-row">
       <a
@@ -12,8 +29,8 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:w-60 md:flex-col md:items-stretch md:justify-start md:gap-8 md:border-r md:border-b-0 md:px-5 md:py-6">
-        <span className="text-lg font-semibold tracking-tight text-ink-900">
+      <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3 md:w-60 md:flex-col md:items-stretch md:justify-start md:gap-8 md:border-r md:border-b-0 md:px-5 md:py-6">
+        <span className="text-lg font-semibold tracking-tight">
           WhatIf <span className="text-brand-700">Studio</span>
         </span>
         <nav aria-label="Primary" className="flex gap-1 md:flex-col">
@@ -21,7 +38,7 @@ export function AppShell() {
             <NavLink
               key={item.to}
               to={item.to}
-              end
+              end={item.end}
               className={({ isActive }) =>
                 `flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas'}`
               }
@@ -30,6 +47,25 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <div className="hidden md:mt-auto md:block">
+          <p className="truncate text-sm text-ink-500" title={user?.email}>
+            {user?.email}
+          </p>
+          <button
+            type="button"
+            onClick={() => logout.mutate()}
+            className="mt-1 flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink-700 hover:bg-canvas"
+          >
+            Sign out
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          className="min-h-11 rounded-lg px-3 text-sm font-medium text-ink-700 hover:bg-canvas md:hidden"
+        >
+          Sign out
+        </button>
       </header>
       <main id="main" className="flex-1 px-4 py-8 md:px-10 md:py-12">
         <div className="mx-auto max-w-2xl">

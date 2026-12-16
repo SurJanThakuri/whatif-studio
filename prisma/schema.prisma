@@ -17,3 +17,88 @@ model AppMeta {
 
   @@map("app_meta")
 }
+
+/// Registered account. Soft-deleted via deletedAt; purged after the retention window.
+model User {
+  id                      String    @id @default(uuid()) @db.Uuid
+  email                   String    @unique
+  passwordHash            String    @map("password_hash")
+  emailVerifiedAt         DateTime? @map("email_verified_at")
+  displayName             String?   @map("display_name")
+  locale                  String    @default("en")
+  timezone                String    @default("UTC")
+  /// Display preference only; never silently applied to a financial decision.
+  preferredCurrency       String?   @map("preferred_currency")
+  /// Explicit consent to AI processing. Off by default.
+  aiAssistanceEnabled     Boolean   @default(false) @map("ai_assistance_enabled")
+  onboardingCompletedAt   DateTime? @map("onboarding_completed_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+  deletedAt               DateTime? @map("deleted_at")
+
+  sessions                Session[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+/// Server-side session. Only a SHA-256 hash of the opaque cookie token is stored.
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime  @default(now()) @map("last_used_at")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+/// Security/lifecycle audit trail. No secrets or personal field values in metadata.
+/// actorUserId intentionally has no foreign key so events survive account purge without PII.
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  action       String
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([actorUserId, createdAt])
+  @@map("audit_events")
+}

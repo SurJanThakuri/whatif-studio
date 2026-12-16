@@ -1,0 +1,58 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import { RouterProvider } from 'react-router-dom';
+import { vi } from 'vitest';
+import { createTestRouter } from '@/app/router';
+
+export const user = {
+  id: '11111111-1111-4111-8111-111111111111',
+  email: 'sam@example.test',
+  displayName: 'Sam',
+  locale: 'en',
+  timezone: 'UTC',
+  preferredCurrency: null,
+  emailVerified: false,
+  aiAssistanceEnabled: false,
+  onboardingCompleted: true,
+  createdAt: new Date().toISOString(),
+};
+
+export interface Call {
+  method: string;
+  path: string;
+  body: unknown;
+}
+type Handler = (call: Call) => { status?: number; body?: unknown };
+
+/** Route-table fetch fake. Unhandled requests fail the test loudly. */
+export function mockApi(handlers: Record<string, Handler>) {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const path = String(url).replace('/api/v1', '');
+      const call: Call = { method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+      calls.push(call);
+      const handler = handlers[`${method} ${path}`];
+      if (!handler) throw new Error(`Unhandled request: ${method} ${path}`);
+      const { status = 200, body } = handler(call);
+      return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });
+    }),
+  );
+  return calls;
+}
+
+export const signedOut = {
+  status: 401,
+  body: { error: { code: 'UNAUTHENTICATED', message: 'Please sign in.', requestId: 'r' } },
+};
+
+export function renderAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={createTestRouter([path])} />
+    </QueryClientProvider>,
+  );
+}

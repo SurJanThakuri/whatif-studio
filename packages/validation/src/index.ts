@@ -9,3 +9,5 @@ export const aiEnabledFlagSchema = z
   .enum(['true', 'false'])
   .default('false')
   .transform((v) => v === 'true');
+
+export * from './auth';

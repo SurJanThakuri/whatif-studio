@@ -23,6 +23,7 @@
     "@whatif/contracts": "workspace:*",
     "@whatif/decision-engine": "workspace:*",
     "@whatif/validation": "workspace:*",
+    "helmet": "^9.0.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.0",
     "zod": "^3.25.0"

@@ -7,7 +7,7 @@ Legend: `pending` · `in progress` · `blocked` · `complete`
 | --------------------------------------------- | ---------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
 | M00 Repository discovery & product setup      | complete         | n/a (docs only)                                              | See report below                                      |
 | M01 Monorepo foundation                       | complete (local) | engine 1, validation 2, api 6, web 4 — all passed, 0 skipped | CI workflow written but not yet run on a remote       |
-| M02 Identity, security & account settings     | pending          | —                                                            |                                                       |
+| M02 Identity, security & account settings     | complete (local) | engine 1, validation 7, api 41, web 13 — all passed          | See M02 report; browser smoke test not done           |
 | M03 Core decision workspace                   | pending          | —                                                            |                                                       |
 | M04 Variables, assumptions & templates        | pending          | —                                                            |                                                       |
 | M05 Decision engine v1                        | pending          | —                                                            |                                                       |
@@ -22,7 +22,7 @@ Legend: `pending` · `in progress` · `blocked` · `complete`
 
 ## Current milestone
 
-M00, M01 complete (locally verified). M02 next.
+M00–M02 complete (locally verified). M03 next.
 
 ## M00 report
 
@@ -66,6 +66,18 @@ M00, M01 complete (locally verified). M02 next.
 **Database verification.** Docker Desktop is not installed on this machine, so verification used a throwaway PostgreSQL (npm package `embedded-postgres`, installed only in the session scratch folder, port 54329, not part of the repo). Against it: `yarn db:migrate` applied; `yarn db:seed` ran twice (idempotent); `yarn test` with `TEST_DATABASE_URL` passed all 6 API tests including the real-database health test (app up, database up). `yarn install --immutable` succeeded. The throwaway server was stopped afterwards.
 
 **Still unverified.** `docker compose up` (`yarn db:up`) has never been run; the GitHub Actions workflow has never run (no remote); the web dev server was not opened in a browser.
+
+## M02 report (complete — verified locally)
+
+**Implemented.** Register, login, logout, session refresh (token rotation), forgot/reset password (1-hour single-use token, revokes all sessions), email verification (24 h token, resend), `GET/PATCH /users/me` (display name, locale, time zone, preferred currency, AI-consent flag default off, onboarding completion), change password (revokes other sessions), account deletion with 30-day purge. Security: Argon2id, hashed opaque session and email tokens, default-deny global session guard with explicit `@Public()`, CSRF origin check, in-memory auth rate limit with `Retry-After`, helmet headers, `no-store` on errors, strict Zod validation with `422 VALIDATION_FAILED` and field errors, audit events without PII. Frontend: landing, sign in/up, forgot/reset, verify email, onboarding (skippable), protected routes, settings (preferences, email status, password, delete with confirmation), token read from URL fragment and removed from the address bar.
+
+**Migration.** `20261216071617_auth_accounts` (users, sessions, password_reset_tokens, email_verification_tokens, audit_events), applied to a real PostgreSQL.
+
+**API.** `POST /auth/{register,login,logout,refresh,forgot-password,reset-password,verify-email,resend-verification}`, `GET/PATCH /users/me`, `POST /users/me/password`, `DELETE /users/me`.
+
+**Executed results.** format:check, lint, typecheck, build: passed. Tests: validation 7/7, API 41/41 (real PostgreSQL; cross-user isolation, expired/revoked/garbage sessions, replayed cookies, CSRF, one-time reset token incl. concurrent use, enumeration-safe responses, rate limit 429, deletion and purge, audit contains no PII, route inventory proves default-deny), web 13/13. A real bug found by tests and fixed: health routes were blocked by default-deny; empty optional name blocked sign-up.
+
+**Known limitations.** Rate limiter is in-memory (single instance). No real email provider (D-10). Sign-up reveals whether an email exists (D-09, open). Cross-user tests for resource families begin in M03 (only the user resource exists). Web UI not exercised in a real browser yet; no Playwright E2E until M07. Tests now require `TEST_DATABASE_URL`.
 
 ## Blockers
 

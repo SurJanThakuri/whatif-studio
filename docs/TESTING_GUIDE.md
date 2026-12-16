@@ -18,6 +18,10 @@ Tooling: Vitest (unit/integration/components), Supertest (API), Playwright (E2E)
 - Mocks only in isolated tests, never in place of required functionality.
 - Every fixed defect gets a regression test.
 
-## Results to date (M01)
+## Running API integration tests
 
-engine 1/1, validation 2/2, api 6/6 with `TEST_DATABASE_URL` set (without it the real-database health test is skipped), web 4/4.
+They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL` (a disposable database; run `yarn db:migrate` against it first, with `DATABASE_URL` pointing at it).
+
+## Results to date (M02)
+
+validation 7/7, api 41/41, engine 1/1, web 13/13.
