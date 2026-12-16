@@ -10,6 +10,10 @@ export interface SnapshotWarning {
 export interface SnapshotSummaryDto {
   id: string;
   runId: string;
+  /** The scenario this was calculated for; null for the baseline. */
+  scenarioId: string | null;
+  /** The scenario's name when the calculation ran (null for the baseline). */
+  scenarioName: string | null;
   /** Null for models that calculate the whole decision at once (purchase). */
   optionId: string | null;
   /** The option's name when the calculation ran. */

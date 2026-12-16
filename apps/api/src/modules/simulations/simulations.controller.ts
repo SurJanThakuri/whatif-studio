@@ -1,5 +1,5 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import type { SimulationRunDto, SnapshotDto, SnapshotListDto } from '@whatif/contracts';
+import type { ResultsStateDto, SimulationRunDto, SnapshotDto, SnapshotListDto } from '@whatif/contracts';
 import { z } from 'zod';
 import { Auth, type AuthContext } from '../../common/auth.decorators';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
@@ -21,6 +21,41 @@ export class SimulationsController {
   @Post('simulations')
   run(@Auth() a: AuthContext, @Param('id', uuid()) id: string): Promise<SimulationRunDto> {
     return this.sims.simulate(a.userId, id);
+  }
+
+  /** Latest successful calculation of the baseline and whether it is out of date. */
+  @Get('results')
+  results(@Auth() a: AuthContext, @Param('id', uuid()) id: string): Promise<ResultsStateDto> {
+    return this.sims.results(a.userId, id, null);
+  }
+
+  @HttpCode(201)
+  @Post('scenarios/:scenarioId/simulations')
+  runScenario(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Param('scenarioId', uuid()) scenarioId: string,
+  ): Promise<SimulationRunDto> {
+    return this.sims.simulate(a.userId, id, scenarioId);
+  }
+
+  @Get('scenarios/:scenarioId/results')
+  scenarioResults(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Param('scenarioId', uuid()) scenarioId: string,
+  ): Promise<ResultsStateDto> {
+    return this.sims.results(a.userId, id, scenarioId);
+  }
+
+  @Get('scenarios/:scenarioId/snapshots')
+  scenarioSnapshots(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Param('scenarioId', uuid()) scenarioId: string,
+    @Query(new ZodValidationPipe(listQuery)) q: ListQuery,
+  ): Promise<SnapshotListDto> {
+    return this.sims.list(a.userId, id, q.limit, q.runId, scenarioId);
   }
 
   @Get('snapshots')

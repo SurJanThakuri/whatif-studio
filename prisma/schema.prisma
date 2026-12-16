@@ -162,6 +162,7 @@ model DecisionSpace {
   variables   DecisionVariable[]
   assumptions DecisionAssumption[]
   snapshots   ScenarioSnapshot[]
+  scenarios   Scenario[]
 
   @@index([ownerUserId, deletedAt, updatedAt(sort: Desc)])
   @@map("decision_spaces")
@@ -284,6 +285,7 @@ model DecisionAssumption {
   decision DecisionSpace    @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
   variable DecisionVariable @relation(fields: [variableId], references: [id], onDelete: Cascade)
   option   DecisionOption?  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  scenario Scenario?        @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
 
   @@index([decisionSpaceId])
   @@index([variableId])
@@ -327,8 +329,38 @@ model ScenarioSnapshot {
   createdAt       DateTime       @default(now()) @map("created_at")
 
   decision DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  scenario Scenario?     @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
 
   @@index([decisionSpaceId, calculatedAt(sort: Desc)])
   @@index([runId])
   @@map("scenario_snapshots")
+}
+
+enum ScenarioStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// A named set of assumption OVERRIDES on top of the decision baseline. Not an alternative (that is an option).
+/// Values a scenario does not override are inherited from the baseline. No inheritance between scenarios:
+/// duplicating copies the source's overrides, so there are no cycles by construction.
+model Scenario {
+  id                   String         @id @default(uuid()) @db.Uuid
+  decisionSpaceId      String         @map("decision_space_id") @db.Uuid
+  name                 String
+  description          String         @default("")
+  status               ScenarioStatus @default(ACTIVE)
+  /// Informational only (where a duplicate came from); never used for value resolution.
+  copiedFromScenarioId String?        @map("copied_from_scenario_id") @db.Uuid
+  version              Int            @default(1)
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+  archivedAt           DateTime?      @map("archived_at")
+
+  decision    DecisionSpace        @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  assumptions DecisionAssumption[]
+  snapshots   ScenarioSnapshot[]
+
+  @@index([decisionSpaceId, status])
+  @@map("scenarios")
 }

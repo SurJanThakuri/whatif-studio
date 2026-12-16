@@ -41,42 +41,57 @@ export function ValueEditor({
   variable,
   option,
   assumption,
+  inherited,
+  scenario,
   readOnly,
 }: {
   decisionId: string;
   variable: VariableDto;
   option: OptionDto | null;
+  /** The value stored for exactly this scope (baseline row, or this scenario's override). */
   assumption: AssumptionDto | undefined;
+  /** In a scenario with no override: the baseline value that applies. */
+  inherited?: AssumptionDto;
+  scenario?: { id: string; name: string } | null;
   readOnly: boolean;
 }) {
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<Draft>(() => fromServer(assumption));
+  const [draft, setDraft] = useState<Draft>(() => fromServer(assumption ?? inherited));
   const [open, setOpen] = useState(() => Boolean(assumption?.sourceDescription || assumption?.notes));
-  const server = fromServer(assumption);
+  const server = fromServer(assumption ?? inherited);
   const dirty = (Object.keys(draft) as Array<keyof Draft>).some((k) => draft[k] !== server[k]);
   const idBase = `${variable.id}-${option?.id ?? 'all'}`;
   const name = `${variable.label}${option ? ` — ${option.name}` : ''}`;
 
-  const save = useAssumptionWrite(decisionId, (d: Draft) =>
-    inputsApi.putAssumptions(decisionId, [
-      {
-        variableId: variable.id,
-        optionId: option?.id ?? null,
-        status: d.status,
-        value:
-          d.status === 'UNKNOWN'
-            ? null
-            : variable.dataType === 'BOOLEAN'
-              ? d.value === 'true'
-              : d.value.trim(),
-        sourceDescription: d.source.trim() || null,
-        notes: d.notes.trim() || null,
-        expectedVersion: assumption?.version ?? null,
-      },
-    ]),
+  const save = useAssumptionWrite(
+    decisionId,
+    (d: Draft) =>
+      inputsApi.putAssumptions(
+        decisionId,
+        [
+          {
+            variableId: variable.id,
+            optionId: option?.id ?? null,
+            status: d.status,
+            value:
+              d.status === 'UNKNOWN'
+                ? null
+                : variable.dataType === 'BOOLEAN'
+                  ? d.value === 'true'
+                  : d.value.trim(),
+            sourceDescription: d.source.trim() || null,
+            notes: d.notes.trim() || null,
+            expectedVersion: assumption?.version ?? null,
+          },
+        ],
+        scenario?.id,
+      ),
+    scenario?.id,
   );
-  const clear = useAssumptionWrite(decisionId, () =>
-    inputsApi.clearAssumption(decisionId, assumption!.id, assumption!.version),
+  const clear = useAssumptionWrite(
+    decisionId,
+    () => inputsApi.clearAssumption(decisionId, assumption!.id, assumption!.version, scenario?.id),
+    scenario?.id,
   );
 
   const error = save.error ?? clear.error;
@@ -107,6 +122,15 @@ export function ValueEditor({
       }}
     >
       {option && <p className="mb-2 text-sm font-semibold">{option.name}</p>}
+      {scenario && (
+        <p className="mb-2 text-xs font-semibold text-ink-700">
+          {assumption
+            ? `Changed in “${scenario.name}”`
+            : inherited
+              ? 'From the baseline — change it to make it this scenario’s own'
+              : 'Not set in the baseline'}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <div>
           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -220,7 +244,7 @@ export function ValueEditor({
               onClick={() => {
                 save.reset();
                 clear.reset();
-                void qc.invalidateQueries({ queryKey: assumptionsKey(decisionId) });
+                void qc.invalidateQueries({ queryKey: assumptionsKey(decisionId, scenario?.id) });
               }}
             >
               Load the latest
@@ -254,7 +278,8 @@ export function ValueEditor({
               loading={clear.isPending}
               onClick={() => clear.mutate(undefined)}
             >
-              Clear<span className="sr-only"> {name}</span>
+              {scenario ? 'Revert to baseline' : 'Clear'}
+              <span className="sr-only"> {name}</span>
             </Button>
           )}
           {dirty && <span className="text-xs text-ink-500">Not saved yet</span>}

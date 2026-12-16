@@ -34,6 +34,10 @@ function open(
     [`GET ${url}/variables`]: () => ({ body: { variables: over.vars ?? [income] } }),
     [`GET ${url}/assumptions`]: () => ({ body: { assumptions: over.assumptions ?? [] } }),
     [`GET ${url}/readiness`]: () => ({ body: over.ready ?? readiness() }),
+    [`GET ${url}/scenarios`]: () => ({ body: { scenarios: [] } }),
+    [`GET ${url}/results`]: () => ({
+      body: { scenarioId: null, scenarioName: null, latest: null, stale: false, staleReason: null },
+    }),
     ...over.extra,
   });
 }

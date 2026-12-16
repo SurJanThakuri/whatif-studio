@@ -28,6 +28,7 @@ export function readinessFromData(
   d: ReadinessDecisionData,
   variables: readonly DecisionVariable[],
   rows: readonly DecisionAssumption[],
+  scenarioId: string | null = null,
 ): ReadinessDto {
   // Rules come from the version pinned to this decision, never from a newer one.
   const template =
@@ -48,7 +49,7 @@ export function readinessFromData(
     options: d.options,
     factorCount: d.factorCount,
     rules: template?.rules ?? [],
-    resolved: resolveAssumptions(toAssumptionRows(rows)),
+    resolved: resolveAssumptions(toAssumptionRows(rows), scenarioId),
     requiresFactors: d.category === 'CUSTOM',
   });
 }

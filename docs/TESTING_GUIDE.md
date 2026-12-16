@@ -22,9 +22,11 @@ Tooling: Vitest (unit/integration/components), Supertest (API), Playwright (E2E)
 
 They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL` (a disposable database; run `yarn db:migrate` against it first, with `DATABASE_URL` pointing at it).
 
-## Results to date (M05)
+## Results to date (M06)
 
-engine 36/36, contracts 6/6, validation 14/14, api 117/117, web 35/35.
+engine 36/36, contracts 6/6, validation 14/14, api 136/136, web 45/45.
+
+Scenario tests (`apps/api/test/scenarios.test.ts`) assert isolation by comparing calculated numbers across A, B and the baseline, not just stored rows.
 
 Engine golden fixtures are hand-computed (see comments in `packages/decision-engine/src/models/models.test.ts`) and two are anchored to published amortisation values. A changed golden value is a behaviour change: review it, do not just update it. When a model's behaviour must change, add a new model version rather than editing `@1`.
 

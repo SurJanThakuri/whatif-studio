@@ -1,8 +1,12 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { AssumptionDto, DecisionDto, VariableDto } from '@whatif/contracts';
 import { Alert, Button, Card, ErrorState, SelectField } from '@/components/ui';
 import { currencyOptions } from '@/features/settings/options';
 import type { Selection } from '../decisions/workspace/types';
+import { ResultsCard } from '../scenarios/ResultsCard';
+import { ScenarioBar } from '../scenarios/ScenarioBar';
+import { useScenarios } from '../scenarios/queries';
 import { inputsApi } from './api';
 import { ReadinessCard } from './ReadinessCard';
 import { useAssumptions, useReadiness, useVariableWrite, useVariables } from './queries';
@@ -62,7 +66,9 @@ function VariableBlock({
   readOnly,
   selected,
   onSelect,
+  scenario,
 }: {
+  scenario: { id: string; name: string } | null;
   decision: DecisionDto;
   variable: VariableDto;
   assumptions: AssumptionDto[];
@@ -95,14 +101,21 @@ function VariableBlock({
       <div className="mt-3 space-y-3">
         {slots.length === 0 && <p className="text-sm text-ink-500">Add an option to enter a value for it.</p>}
         {slots.map((o) => {
-          const a = assumptions.find((x) => x.variableId === variable.id && x.optionId === (o?.id ?? null));
+          const at = (sid: string | null) =>
+            assumptions.find(
+              (x) => x.variableId === variable.id && x.optionId === (o?.id ?? null) && x.scenarioId === sid,
+            );
+          const a = at(scenario?.id ?? null);
+          const base = scenario ? at(null) : undefined;
           return (
             <ValueEditor
-              key={`${o?.id ?? 'all'}-${a?.id ?? 'new'}-${a?.version ?? 0}`}
+              key={`${scenario?.id ?? 'base'}-${o?.id ?? 'all'}-${a?.id ?? 'new'}-${a?.version ?? 0}-${base?.version ?? 0}`}
               decisionId={decision.id}
               variable={variable}
               option={o}
               assumption={a}
+              inherited={base}
+              scenario={scenario}
               readOnly={readOnly}
             />
           );
@@ -123,11 +136,27 @@ export function InputsPanel({
   selection: Selection;
   onSelect: (s: Selection) => void;
 }) {
+  const [params, setParams] = useSearchParams();
+  const scenarios = useScenarios(decision.id);
+  const wanted = params.get('scenario');
+  const scenario = scenarios.data?.scenarios.find((s) => s.id === wanted) ?? null;
+  const sid = scenario?.id ?? null;
   const vars = useVariables(decision.id);
-  const ass = useAssumptions(decision.id);
-  const ready = useReadiness(decision.id);
+  const ass = useAssumptions(decision.id, sid);
+  const ready = useReadiness(decision.id, sid);
+  const select = (id: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id) next.set('scenario', id);
+        else next.delete('scenario');
+        return next;
+      },
+      { replace: true },
+    );
+  const frozen = readOnly || scenario?.status === 'ARCHIVED';
 
-  if (vars.isPending || ass.isPending)
+  if (vars.isPending || ass.isPending || scenarios.isPending)
     return (
       <p role="status" className="p-4 text-ink-700">
         Loading inputs…
@@ -162,13 +191,20 @@ export function InputsPanel({
           unknown, never as zero. Everything here is your own input, not a prediction.
         </p>
       </Card>
+      <ScenarioBar decision={decision} readOnly={readOnly} selectedId={sid} onSelect={select} />
       {ready.data && <ReadinessCard readiness={ready.data} />}
+      <ResultsCard
+        decisionId={decision.id}
+        scenarioId={sid}
+        canCalculate={Boolean(ready.data?.ready) && !frozen}
+        readOnly={frozen}
+      />
       {money.length > 0 && (
         <CurrencyPicker
           key={money[0]!.currencyCode ?? 'none'}
           decisionId={decision.id}
           current={money[0]!.currencyCode}
-          readOnly={readOnly}
+          readOnly={readOnly || sid !== null}
         />
       )}
       {variables.length === 0 && (
@@ -188,7 +224,8 @@ export function InputsPanel({
               decision={decision}
               variable={v}
               assumptions={ass.data.assumptions}
-              readOnly={readOnly}
+              readOnly={frozen}
+              scenario={scenario}
               selected={selection?.kind === 'variable' && selection.id === v.id}
               onSelect={() => onSelect({ kind: 'variable', id: v.id })}
             />

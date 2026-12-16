@@ -306,29 +306,60 @@ export class InputsService {
 
   // ---------- assumptions ----------
 
-  private async baselineRows(decisionSpaceId: string) {
+  /**
+   * Baseline rows, plus — when a scenario is given — that scenario's overrides. Clients and the engine resolve
+   * the two layers with resolveAssumptions(); rows of other scenarios are never returned.
+   */
+  private async rowsFor(decisionSpaceId: string, scenarioId: string | null) {
     return this.prisma.decisionAssumption.findMany({
       where: {
         decisionSpaceId,
-        scenarioId: null,
+        AND: [
+          { OR: scenarioId === null ? [{ scenarioId: null }] : [{ scenarioId: null }, { scenarioId }] },
+          { OR: [{ optionId: null }, { option: { archivedAt: null } }] },
+        ],
         variable: { archivedAt: null },
-        OR: [{ optionId: null }, { option: { archivedAt: null } }],
       },
       orderBy: { createdAt: 'asc' },
     });
   }
 
-  async listAssumptions(userId: string, id: string): Promise<AssumptionsResponse> {
+  /** A scenario of this (already authorised) decision; 404 for anything else. */
+  async scenarioOf(decisionSpaceId: string, scenarioId: string) {
+    const s = await this.prisma.scenario.findFirst({ where: { id: scenarioId, decisionSpaceId } });
+    if (!s) throw notFound('Scenario');
+    return s;
+  }
+
+  private async editableScenario(decisionSpaceId: string, scenarioId: string | null) {
+    if (scenarioId === null) return;
+    const s = await this.scenarioOf(decisionSpaceId, scenarioId);
+    if (s.status === 'ARCHIVED')
+      throw new DomainException(
+        409,
+        'SCENARIO_ARCHIVED',
+        'This scenario is archived. Restore it to make changes.',
+      );
+  }
+
+  async listAssumptions(
+    userId: string,
+    id: string,
+    scenarioId: string | null = null,
+  ): Promise<AssumptionsResponse> {
     await this.owned(userId, id);
-    return { assumptions: (await this.baselineRows(id)).map(toAssumptionDto) };
+    if (scenarioId !== null) await this.scenarioOf(id, scenarioId);
+    return { assumptions: (await this.rowsFor(id, scenarioId)).map(toAssumptionDto) };
   }
 
   async putAssumptions(
     userId: string,
     id: string,
     input: PutAssumptionsInput,
+    scenarioId: string | null = null,
   ): Promise<AssumptionsWriteResponse> {
     await this.editable(userId, id);
+    await this.editableScenario(id, scenarioId);
     const [variables, options] = await Promise.all([
       this.activeVariables(id),
       this.prisma.decisionOption.findMany({
@@ -385,7 +416,7 @@ export class InputsService {
       for (const { item, value } of normalised) {
         const optionId = item.optionId ?? null;
         const existing = await tx.decisionAssumption.findFirst({
-          where: { decisionSpaceId: id, variableId: item.variableId, optionId, scenarioId: null },
+          where: { decisionSpaceId: id, variableId: item.variableId, optionId, scenarioId },
         });
         const data = {
           status: item.status,
@@ -397,11 +428,14 @@ export class InputsService {
           if (item.expectedVersion !== null) throw conflict('This input');
           try {
             await tx.decisionAssumption.create({
-              data: { decisionSpaceId: id, variableId: item.variableId, optionId, scenarioId: null, ...data },
+              data: { decisionSpaceId: id, variableId: item.variableId, optionId, scenarioId, ...data },
             });
           } catch (e) {
             if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
               throw conflict('This input');
+            // the scenario was deleted while this request was running
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003')
+              throw notFound('Scenario');
             throw e;
           }
         } else {
@@ -415,11 +449,17 @@ export class InputsService {
       }
       await this.touch(tx, id);
       // Counts only: values can be sensitive financial data and never go into the audit trail.
-      await this.record(userId, id, 'assumptions.updated', { count: normalised.length }, tx);
+      await this.record(
+        userId,
+        id,
+        'assumptions.updated',
+        { count: normalised.length, scenario: scenarioId !== null },
+        tx,
+      );
     });
     return {
-      assumptions: (await this.baselineRows(id)).map(toAssumptionDto),
-      readiness: await this.computeFor(id),
+      assumptions: (await this.rowsFor(id, scenarioId)).map(toAssumptionDto),
+      readiness: await this.computeFor(id, scenarioId),
     };
   }
 
@@ -428,15 +468,17 @@ export class InputsService {
     id: string,
     assumptionId: string,
     version: number,
+    scenarioId: string | null = null,
   ): Promise<AssumptionsWriteResponse> {
     await this.editable(userId, id);
+    await this.editableScenario(id, scenarioId);
     await this.prisma.$transaction(async (tx) => {
       const res = await tx.decisionAssumption.deleteMany({
-        where: { id: assumptionId, decisionSpaceId: id, scenarioId: null, version },
+        where: { id: assumptionId, decisionSpaceId: id, scenarioId, version },
       });
       if (res.count !== 1) {
         const exists = await tx.decisionAssumption.findFirst({
-          where: { id: assumptionId, decisionSpaceId: id },
+          where: { id: assumptionId, decisionSpaceId: id, scenarioId },
         });
         throw exists ? conflict('This input') : notFound('Input value');
       }
@@ -444,19 +486,20 @@ export class InputsService {
       await this.record(userId, id, 'assumptions.cleared', undefined, tx);
     });
     return {
-      assumptions: (await this.baselineRows(id)).map(toAssumptionDto),
-      readiness: await this.computeFor(id),
+      assumptions: (await this.rowsFor(id, scenarioId)).map(toAssumptionDto),
+      readiness: await this.computeFor(id, scenarioId),
     };
   }
 
   // ---------- readiness ----------
 
-  async readiness(userId: string, id: string): Promise<ReadinessDto> {
+  async readiness(userId: string, id: string, scenarioId: string | null = null): Promise<ReadinessDto> {
     await this.owned(userId, id);
-    return this.computeFor(id);
+    if (scenarioId !== null) await this.scenarioOf(id, scenarioId);
+    return this.computeFor(id, scenarioId);
   }
 
-  private async computeFor(id: string): Promise<ReadinessDto> {
+  private async computeFor(id: string, scenarioId: string | null = null): Promise<ReadinessDto> {
     const d = await this.prisma.decisionSpace.findUniqueOrThrow({
       where: { id },
       select: {
@@ -471,7 +514,7 @@ export class InputsService {
         _count: { select: { factors: true } },
       },
     });
-    const [variables, rows] = await Promise.all([this.activeVariables(id), this.baselineRows(id)]);
-    return readinessFromData({ ...d, factorCount: d._count.factors }, variables, rows);
+    const [variables, rows] = await Promise.all([this.activeVariables(id), this.rowsFor(id, scenarioId)]);
+    return readinessFromData({ ...d, factorCount: d._count.factors }, variables, rows, scenarioId);
   }
 }
