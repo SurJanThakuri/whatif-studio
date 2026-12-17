@@ -26,9 +26,11 @@ They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL`
 
 `yarn build` first, then `yarn test:e2e` (needs the Docker database up and migrated; uses `TEST_DATABASE_URL`). Playwright starts the API on :3100 and the web app on :5174 itself and uses the system Microsoft Edge (set `E2E_BROWSER=chromium` and run `yarn playwright install chromium` to use Playwright's own). Set `E2E_SHOTS=<existing dir>` to keep screenshots. Each run registers a fresh user, so data accumulates in the test database only.
 
-## Results to date (M11)
+## Results to date (M12)
 
-engine 45/45, contracts 6/6, validation 14/14, api 205/205, web 73/73, e2e 1/1.
+engine 45/45, contracts 6/6, validation 14/14, api 206/206, web 73/73, e2e 2/2.
+
+Accessibility: `e2e/accessibility.spec.ts` runs axe-core (WCAG 2.0/2.1 A+AA) on the main screens. Automated checks find only part of real problems; manual keyboard and screen-reader testing is still required (release checklist #5). Colour transitions can cause transient contrast findings, so the audit waits for the page to settle before sampling.
 
 Plan limits are tested by starting a second app with `DEFAULT_PLAN=free` (`startTestApp` overrides); billing is tested by calling `BillingService.applyEvent` with synthetic events because no provider exists.
 

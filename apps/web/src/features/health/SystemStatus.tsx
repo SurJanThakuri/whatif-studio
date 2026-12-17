@@ -33,10 +33,12 @@ export function SystemStatus() {
           {isFetching ? 'Checking…' : 'Recheck'}
         </button>
       </div>
-      <ul className="mt-2 divide-y divide-line" role="status" aria-live="polite">
-        <Row label="API" state={app} />
-        <Row label="Database" state={db} />
-      </ul>
+      <div role="status" aria-live="polite">
+        <ul className="mt-2 divide-y divide-line">
+          <Row label="API" state={app} />
+          <Row label="Database" state={db} />
+        </ul>
+      </div>
       {isError && (
         <p className="mt-3 text-sm text-bad">
           The API is not reachable. Start it with <code>yarn dev</code>.

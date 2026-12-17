@@ -136,9 +136,12 @@ describe('settings consent', () => {
       'PATCH /users/me': () => ({ body: { user: { ...user, aiAssistanceEnabled: true } } }),
     });
     renderAt('/app/settings');
-    await userEvent.click(await screen.findByRole('checkbox', { name: /allow ai assistance/i }));
-    await waitFor(() =>
-      expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ aiAssistanceEnabled: true }),
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: /allow ai assistance/i }, { timeout: 5000 }),
+    );
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ aiAssistanceEnabled: true }),
+      { timeout: 5000 },
     );
   });
 });

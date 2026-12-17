@@ -523,3 +523,32 @@ describe('isolation and integrity', () => {
     expect(await t.prisma.scenarioSnapshot.count({ where: { decisionSpaceId: d.id } })).toBe(0);
   });
 });
+
+describe('calculation throttle', () => {
+  it('limits calculations per user per minute with Retry-After, without affecting other users or reads', async () => {
+    const limited = await startTestApp({ COMPUTE_RATE_LIMIT_PER_MIN: '3' });
+    try {
+      const reg = async () => {
+        const a = limited.agent();
+        await a.post('/api/v1/auth/register').send({ email: uniqueEmail(), password: PASSWORD });
+        return a;
+      };
+      const a = await reg();
+      const d = (await a.post('/api/v1/decisions').send({ title: 'T', category: 'CAREER' })).body;
+      const codes: number[] = [];
+      for (let i = 0; i < 5; i++)
+        codes.push((await a.post(`/api/v1/decisions/${d.id}/simulations`).send({})).status);
+      // not ready (409) still counts as an attempt; the 4th and 5th are refused before any work
+      expect(codes.slice(3)).toEqual([429, 429]);
+      expect(codes.slice(0, 3).every((c) => c !== 429)).toBe(true);
+      const blocked = await a.post(`/api/v1/decisions/${d.id}/simulations`).send({});
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+      expect((await a.get(`/api/v1/decisions/${d.id}/results`)).status).toBe(200);
+      const b = await reg();
+      const e = (await b.post('/api/v1/decisions').send({ title: 'T', category: 'CAREER' })).body;
+      expect((await b.post(`/api/v1/decisions/${e.id}/simulations`).send({})).status).not.toBe(429);
+    } finally {
+      await limited.close();
+    }
+  });
+});

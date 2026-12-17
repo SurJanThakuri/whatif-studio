@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ComputeThrottleGuard } from '../../common/compute-throttle.guard';
 import type {
   ResultsStateDto,
   SensitivityOptionsDto,
@@ -25,6 +36,7 @@ export class SimulationsController {
   constructor(private readonly sims: SimulationsService) {}
 
   /** Runs the decision's models and stores immutable snapshots. Recalculating always creates new snapshots. */
+  @UseGuards(ComputeThrottleGuard)
   @HttpCode(201)
   @Post('simulations')
   run(@Auth() a: AuthContext, @Param('id', uuid()) id: string): Promise<SimulationRunDto> {
@@ -37,6 +49,7 @@ export class SimulationsController {
     return this.sims.results(a.userId, id, null);
   }
 
+  @UseGuards(ComputeThrottleGuard)
   @HttpCode(201)
   @Post('scenarios/:scenarioId/simulations')
   runScenario(
@@ -76,6 +89,7 @@ export class SimulationsController {
     return this.sims.sensitivityOptions(a.userId, id, q.scenarioId ?? null);
   }
 
+  @UseGuards(ComputeThrottleGuard)
   @HttpCode(200)
   @Post('sensitivity')
   sensitivity(

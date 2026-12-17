@@ -18,7 +18,7 @@ Legend: `pending` · `in progress` · `blocked` · `complete`
 | M09 Outcomes, actions & reviews               | complete (local) | engine 45, contracts 6, validation 14, api 154, web 64, e2e 1 — all passed | No reminders (no notification channel yet)                                               |
 | M10 Optional AI assistance                    | complete (local) | engine 45, contracts 6, validation 14, api 182, web 70, e2e 1 — all passed | Off by default; adapter verified only against a local fake server, never a real provider |
 | M11 Exports, entitlements & monetization      | complete (local) | engine 45, contracts 6, validation 14, api 205, web 73, e2e 1 — all passed | Payments disabled: no provider adapter exists; startup refuses `BILLING_ENABLED=true`    |
-| M12 Hardening, beta & release                 | pending          | —                                                                          |                                                                                          |
+| M12 Hardening, beta & release                 | partly complete  | engine 45, contracts 6, validation 14, api 206, web 73, e2e 2 — all passed | Release checklist has open owner/human items; not production-ready until they close      |
 
 ## Current milestone
 
@@ -166,6 +166,14 @@ M00–M09 complete (locally verified). M07.5 is undefined in the spec provided (
 **Executed results.** format, lint, typecheck, build passed. Tests: engine 45/45, contracts 6/6, validation 14/14, api 205/205 (23 new: export content and versions, owner isolation, expiry, rate limit, free-plan limits on every gate, duplicate/out-of-order/grace/refund/pass/cross-account billing events, no grant routes, analytics off and on with a no-leak assertion, CSV and PDF unit tests, env rules), web 73/73 (3 new), e2e 1/1.
 
 **Known limitations.** Nothing was ever paid for: the billing path is tested with synthetic normalised events only; signature verification, checkout, tax, refunds and terms are owner decisions (D-47). `assumptions_completed` analytics is not emitted (it has no single request to observe). Exports of very large histories are capped at the newest 500 calculations. The PDF has no charts or tables. The e2e journey does not exercise export or the free plan.
+
+## M12 report (partly complete — verified locally)
+
+**Done and executed.** (1) Dependency scan with `yarn npm audit`: upgraded vitest 3→5 and zod 3→4 (cleared the one critical and the high runtime advisory); remaining highs are in Prisma CLI tooling only (see `docs/SECURITY.md`). (2) A real bug found while upgrading: the error filter replaced the message of every 5xx response, including the deliberate user-safe messages of AI failures, and logged expected domain errors as "Unhandled error" with stacks; fixed (domain errors keep their message and log one warn line, unexpected errors stay generic), with tests. (3) Per-user calculation throttle on simulation and sensitivity endpoints (`COMPUTE_RATE_LIMIT_PER_MIN`, 429 + `Retry-After`), with a test. (4) Accessibility: axe-core audit in Playwright (new dev dependency `@axe-core/playwright`) across the landing, auth, onboarding, dashboard, new decision, every workspace tab, settings and phone widths; it found one real defect (`<ul role="status">` orphaned its list items), fixed. (5) Backup/restore drill against Docker Postgres: row counts equal across 8 tables, migrations and the immutability trigger intact. (6) Code review greps: no unsafe HTML, no browser storage, one fixed raw query, no tracked secrets. (7) Documents: `SECURITY.md`, `OPERATIONS.md`, `DATA_HANDLING.md`, `RELEASE_CHECKLIST.md`.
+
+**Executed results.** format, lint, typecheck, build passed. engine 45/45, contracts 6/6, validation 14/14, api 206/206, web 73/73, e2e 2/2 (career journey, accessibility).
+
+**Not done — cannot be done by me or needs the owner.** Manual keyboard/screen-reader testing; Firefox and Safari; staging deployment, smoke test and a rehearsed rollback; connected monitoring and alerting; error-monitoring vendor; privacy policy, terms and support contact (legal); beta feedback channel; domain/finance review of the calculation models; external penetration test; load testing; Prisma 7 upgrade to clear the tooling advisories; the open decisions in `RELEASE_CHECKLIST.md`. **The product should not be called release-ready until those close.**
 
 ## Blockers
 

@@ -209,10 +209,12 @@ describe('provider failures', () => {
     const slow = await agent.post('/api/v1/ai/structure-decision').send({ text: 'Should I move cities?' });
     expect(slow.status).toBe(504);
     expect(slow.body.error.code).toBe('AI_TIMEOUT');
+    expect(slow.body.error.message).toMatch(/took too long/);
     reply = () => ({ status: 500 });
     const down = await agent.post('/api/v1/ai/structure-decision').send({ text: 'Should I move cities?' });
     expect(down.status).toBe(502);
     expect(down.body.error.code).toBe('AI_UNAVAILABLE');
+    expect(down.body.error.message).toMatch(/unavailable right now/);
     // failures still count against the cap
     expect((await agent.get('/api/v1/ai/status')).body.remainingToday).toBe(4);
   });

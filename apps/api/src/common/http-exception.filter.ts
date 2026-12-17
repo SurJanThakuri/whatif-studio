@@ -40,10 +40,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
       exception instanceof DomainException
         ? exception.code
         : (CODE_BY_STATUS[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_FAILED'));
+    // A DomainException's message is written for users, so it is safe to show even for 5xx
+    // (e.g. an optional AI provider being unavailable). Anything else at 5xx stays generic.
+    const domain = exception instanceof DomainException;
     const message =
-      status >= 500 ? 'Something went wrong on our side.' : isHttp ? exception.message : 'Request failed.';
+      status >= 500 && !domain
+        ? 'Something went wrong on our side.'
+        : isHttp
+          ? exception.message
+          : 'Request failed.';
 
-    if (status >= 500) {
+    if (status >= 500 && domain) {
+      this.logger.warn(`${code} on ${req.method} ${req.path} [${req.requestId}]`);
+    } else if (status >= 500) {
       const stack = exception instanceof Error ? exception.stack : undefined;
       this.logger.error(`Unhandled error on ${req.method} ${req.path} [${req.requestId}]`, stack);
     }
