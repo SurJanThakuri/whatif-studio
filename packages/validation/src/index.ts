@@ -15,3 +15,4 @@ export * from './decisions';
 export * from './inputs';
 export * from './scenarios';
 export * from './sensitivity';
+export * from './journal';

@@ -13,6 +13,7 @@ import {
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ApiError } from '@/lib/api';
 import { InputsPanel } from '../inputs/InputsPanel';
+import { JournalPanel } from '../journal/JournalPanel';
 import { ResultsPanel } from '../results/ResultsPanel';
 import { NewVariableForm, VariableForm } from '../inputs/VariableForms';
 import { useVariables } from '../inputs/queries';
@@ -31,6 +32,7 @@ const SECTIONS: Array<[Section, string]> = [
   ['factors', 'Factors'],
   ['inputs', 'Assumptions'],
   ['results', 'Results'],
+  ['journal', 'Decide'],
 ];
 
 export function WorkspaceScreen() {
@@ -250,6 +252,7 @@ export function WorkspaceScreen() {
               <InputsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
             )}
             {section === 'results' && <ResultsPanel decision={decision} />}
+            {section === 'journal' && <JournalPanel decision={decision} readOnly={readOnly} />}
             {section === 'factors' && (
               <FactorsPanel decision={decision} readOnly={readOnly} selection={effective} onSelect={select} />
             )}

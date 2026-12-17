@@ -31,7 +31,11 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
 
-## Current state (M07)
+## Current state (M09)
+
+M07 plus `modules/journal` (outcome, actions, append-only reviews) and the web `features/journal` (Decide tab). Sensitivity (M08) is a pure engine module (`sensitivity.ts`) exposed read-only through the simulations module; snapshots carry input provenance in their context.
+
+## M07 detail
 
 M06 plus the **Results** tab (`features/results`). `metrics.ts` is the only place that reads model result shapes on the client (pure, unit-tested; unknown models → no view). `ResultsPanel` fetches the latest results of the baseline and each active scenario, applies the comparison rule (`blockers`), and renders chart (`EChart.tsx`, lazy), summary and table from the same data. End-to-end tests live in `e2e/` and run against their own servers (`playwright.config.ts`).
 

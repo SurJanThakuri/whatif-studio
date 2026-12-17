@@ -155,6 +155,33 @@ test('career decision: create → assume → scenarios → calculate → compare
   expect(await detail(before.id)).toEqual(original); // old snapshot byte-for-byte unchanged
   expect((await baselineSnapshots()).length).toBe(2); // the recalculation added one; it replaced nothing
 
+  // 8b. decide, plan, and look back (the decision loop)
+  await goToTab(page, 'Overview');
+  await page.getByRole('button', { name: 'Start exploring this decision' }).click();
+  await goToTab(page, 'Decide');
+  await page.getByLabel('The option I chose').selectOption({ label: 'Stay in current role' });
+  await page.getByLabel('Why (optional)').fill('Stability matters more right now.');
+  await page.getByLabel(/how sure are you/i).selectOption('4');
+  await page.getByRole('button', { name: 'Record my choice' }).click();
+  await expect(page.getByText('Decided', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/self-reported, not a probability/i)).toBeVisible();
+  await page.getByLabel('New step').fill('Talk to my manager');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByLabel('Status of Talk to my manager').selectOption('DONE');
+  await expect(page.getByLabel('Status of Talk to my manager')).toHaveValue('DONE');
+  await page.getByLabel('Actual: Ending cumulative net cash flow').fill('1000');
+  await page.getByLabel('What I learned').fill('Track spending monthly.');
+  await page.getByRole('button', { name: 'Save review' }).click();
+  const comparison = page.getByRole('table', { name: /actual compared with the original projection/i });
+  await expect(comparison).toBeVisible();
+  await expect(comparison).toContainText('1000'); // actual, next to the projection it was written against
+  await page.reload();
+  await goToTab(page, 'Decide');
+  await expect(page.getByText('Talk to my manager').first()).toBeVisible();
+  await expect(
+    page.getByRole('table', { name: /actual compared with the original projection/i }),
+  ).toBeVisible();
+
   // 9. mobile: the same results are usable without horizontal page scrolling
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload(); // a phone loads the page at this size; the inspector sheet starts closed

@@ -343,3 +343,8 @@ export function rankSensitivity(
     method: `Each input is moved to ${req.changePercent}% below and ${req.changePercent}% above its own value, one at a time, with all other inputs unchanged. Inputs are ordered by how far the result moves. A swing of at least ${HIGH_IMPACT_SHARE * 100}% of the base result is marked high impact.`,
   };
 }
+
+/** Exact `a − b` as a 2-decimal string, for comparing an actual value with an expected one. */
+export function decimalDifference(a: string, b: string): string {
+  return new D(a).minus(new D(b)).toFixed(2);
+}

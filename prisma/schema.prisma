@@ -163,6 +163,9 @@ model DecisionSpace {
   assumptions DecisionAssumption[]
   snapshots   ScenarioSnapshot[]
   scenarios   Scenario[]
+  outcomes    DecisionOutcome[]
+  actions     ActionItem[]
+  reviews     DecisionReview[]
 
   @@index([ownerUserId, deletedAt, updatedAt(sort: Desc)])
   @@map("decision_spaces")
@@ -182,6 +185,7 @@ model DecisionOption {
 
   decision    DecisionSpace        @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
   assumptions DecisionAssumption[]
+  outcomes    DecisionOutcome[]
 
   @@index([decisionSpaceId, sortOrder])
   @@map("decision_options")
@@ -363,4 +367,76 @@ model Scenario {
 
   @@index([decisionSpaceId, status])
   @@map("scenarios")
+}
+
+enum ActionStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+/// The recorded choice. One current row per decision (supersededAt null); reopening keeps the old row as history.
+model DecisionOutcome {
+  id               String    @id @default(uuid()) @db.Uuid
+  decisionSpaceId  String    @map("decision_space_id") @db.Uuid
+  selectedOptionId String    @map("selected_option_id") @db.Uuid
+  rationale        String    @default("")
+  /// Self-reported, 1–5. Never a probability.
+  confidence       Int?
+  decidedAt        DateTime  @map("decided_at") @db.Date
+  reviewAt         DateTime? @map("review_at") @db.Date
+  /// The calculation the user was looking at when deciding: the "original projection" later reviews compare with.
+  basisScenarioId  String?   @map("basis_scenario_id") @db.Uuid
+  basisRunId       String?   @map("basis_run_id") @db.Uuid
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  supersededAt     DateTime? @map("superseded_at")
+
+  decisionSpace  DecisionSpace    @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  selectedOption DecisionOption   @relation(fields: [selectedOptionId], references: [id])
+  reviews        DecisionReview[]
+
+  @@index([decisionSpaceId, supersededAt])
+  @@map("decision_outcomes")
+}
+
+model ActionItem {
+  id              String       @id @default(uuid()) @db.Uuid
+  decisionSpaceId String       @map("decision_space_id") @db.Uuid
+  title           String
+  description     String       @default("")
+  dueAt           DateTime?    @map("due_at") @db.Date
+  status          ActionStatus @default(TODO)
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  completedAt     DateTime?    @map("completed_at")
+
+  decisionSpace DecisionSpace @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([decisionSpaceId, status])
+  @@map("action_items")
+}
+
+/// Append-only: a review is a historical record and is never edited.
+model DecisionReview {
+  id              String   @id @default(uuid()) @db.Uuid
+  decisionSpaceId String   @map("decision_space_id") @db.Uuid
+  outcomeId       String?  @map("outcome_id") @db.Uuid
+  reviewedAt      DateTime @map("reviewed_at") @db.Date
+  narrative       String   @default("")
+  /// [{ metricKey, label, expected, actual, difference }] — expected is copied from the original snapshot at review time.
+  actualValues    Json     @map("actual_values")
+  whatWentWell    String   @default("") @map("what_went_well")
+  whatChanged     String   @default("") @map("what_changed")
+  lessonsLearned  String   @default("") @map("lessons_learned")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  decisionSpace DecisionSpace    @relation(fields: [decisionSpaceId], references: [id], onDelete: Cascade)
+  outcome       DecisionOutcome? @relation(fields: [outcomeId], references: [id], onDelete: SetNull)
+
+  @@index([decisionSpaceId, reviewedAt(sort: Desc)])
+  @@map("decision_reviews")
 }

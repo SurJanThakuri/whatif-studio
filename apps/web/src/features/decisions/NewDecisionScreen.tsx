@@ -173,7 +173,8 @@ export function NewDecisionScreen() {
           )}
         </Card>
         <div className="flex gap-3">
-          <Button type="submit" loading={create.isPending}>
+          {/* wait for the template's suggested options, or a fast submit would create a decision with none */}
+          <Button type="submit" loading={create.isPending} disabled={templates.isPending}>
             Create decision
           </Button>
           <Link

@@ -259,6 +259,15 @@ export class ScenariosService {
     await this.editableDecision(userId, id);
     await this.prisma.$transaction(async (tx) => {
       await this.find(tx, id, scenarioId);
+      const used = await tx.decisionOutcome.count({
+        where: { decisionSpaceId: id, basisScenarioId: scenarioId },
+      });
+      if (used > 0)
+        throw new DomainException(
+          409,
+          'SCENARIO_IN_USE',
+          'This scenario’s calculation is the recorded basis of a decision. Archive it instead so that history stays intact.',
+        );
       const res = await tx.scenario.deleteMany({ where: { id: scenarioId, decisionSpaceId: id, version } });
       if (res.count !== 1) throw conflict();
       await this.record(userId, id, 'scenario.deleted', { scenarioId }, tx);

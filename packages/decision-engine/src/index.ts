@@ -22,6 +22,7 @@ export {
   metricsFor,
   rankSensitivity,
   readMetric,
+  decimalDifference,
   runSweep,
   sensitivityOptions,
   sweepValues,

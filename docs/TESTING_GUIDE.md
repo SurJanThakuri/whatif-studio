@@ -26,9 +26,9 @@ They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL`
 
 `yarn build` first, then `yarn test:e2e` (needs the Docker database up and migrated; uses `TEST_DATABASE_URL`). Playwright starts the API on :3100 and the web app on :5174 itself and uses the system Microsoft Edge (set `E2E_BROWSER=chromium` and run `yarn playwright install chromium` to use Playwright's own). Set `E2E_SHOTS=<existing dir>` to keep screenshots. Each run registers a fresh user, so data accumulates in the test database only.
 
-## Results to date (M08)
+## Results to date (M09)
 
-engine 45/45, contracts 6/6, validation 14/14, api 143/143, web 56/56, e2e 1/1.
+engine 45/45, contracts 6/6, validation 14/14, api 154/154, web 64/64, e2e 1/1.
 
 Scenario tests (`apps/api/test/scenarios.test.ts`) assert isolation by comparing calculated numbers across A, B and the baseline, not just stored rows.
 
