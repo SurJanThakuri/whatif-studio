@@ -23,3 +23,5 @@ Sign-off column is for the product owner. "Done" means executed and recorded her
 | 17  | Sign-up email enumeration decision                          | **open**               | D-09                                                                                                                        |
 | 18  | Payments                                                    | intentionally disabled | D-47                                                                                                                        |
 | 19  | Owner decisions listed in `DECISIONS_AND_OPEN_QUESTIONS.md` | **open**               | D-09, 10, 11/15, 19, 22, 29, 30, 32, 37, 39, 42/43, 44, 45–54                                                               |
+
+- [ ] Choose an SMTP provider, set `EMAIL_TRANSPORT=smtp`, `SIGNUP_MODE=verify`, configure SPF/DKIM/DMARC, and send a real test message (D-55).

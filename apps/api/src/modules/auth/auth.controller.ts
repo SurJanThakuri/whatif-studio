@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import type { AuthResponse, MessageResponse } from '@whatif/contracts';
+import type { AuthResponse, MessageResponse, RegisterPendingResponse } from '@whatif/contracts';
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -32,10 +32,17 @@ export class AuthController {
   async register(
     @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<AuthResponse> {
-    const { user, session } = await this.auth.register(body);
-    this.issue(res, session);
-    return { user: toUserDto(user) };
+  ): Promise<AuthResponse | RegisterPendingResponse> {
+    const result = await this.auth.register(body);
+    if (result.kind === 'verification_required') {
+      res.status(202);
+      return {
+        status: 'verification_required',
+        message: 'Check your email to finish creating your account.',
+      };
+    }
+    this.issue(res, result.session);
+    return { user: toUserDto(result.user) };
   }
 
   @Public()

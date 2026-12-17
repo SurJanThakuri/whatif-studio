@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import type { AuthResponse } from '@whatif/contracts';
+import type { AuthResponse, RegisterPendingResponse } from '@whatif/contracts';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { emailSchema, PASSWORD_MIN, passwordSchema, type RegisterInput } from '@whatif/validation';
@@ -28,15 +28,35 @@ export function RegisterScreen() {
   });
   const register = useMutation({
     onError: (e) => applyFieldErrors(e, form.setError),
-    mutationFn: (v: FormValues): Promise<AuthResponse> =>
+    mutationFn: (v: FormValues): Promise<AuthResponse | RegisterPendingResponse> =>
       authApi.register({ ...v, displayName: v.displayName || undefined } satisfies RegisterInput),
-    onSuccess: ({ user }) => {
-      setUser(user);
-      navigate('/onboarding', { replace: true });
+    onSuccess: (res) => {
+      if ('user' in res) {
+        setUser(res.user);
+        navigate('/onboarding', { replace: true });
+      }
     },
   });
+  // Verify mode: the answer is the same whether or not the email already has an account.
+  const pending = register.data && 'status' in register.data ? register.data : null;
   const message = register.error ? generalMessage(register.error) : null;
   const errors = form.formState.errors;
+
+  if (pending) {
+    return (
+      <AuthCard title="Check your email" subtitle={pending.message}>
+        <p className="text-sm text-ink-700">
+          We sent a message to {form.getValues('email')}. Open the link in it to confirm your address, then
+          sign in. The link works for 24 hours.
+        </p>
+        <p className="mt-4 text-sm text-ink-700">
+          <Link to="/login" className="font-medium text-brand-700 underline">
+            Go to sign in
+          </Link>
+        </p>
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard

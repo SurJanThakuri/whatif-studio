@@ -73,4 +73,35 @@ describe('validateEnv', () => {
       ).toBe(true);
     });
   });
+
+  describe('email and sign-up configuration', () => {
+    const base = { DATABASE_URL: 'postgresql://x' };
+    const smtp = {
+      ...base,
+      EMAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: 'mail.example.test',
+      EMAIL_FROM: 'a@example.test',
+    };
+    it('defaults to open sign-up', () => {
+      expect(validateEnv(base).SIGNUP_MODE).toBe('open');
+    });
+    it('needs a host and a from address for smtp', () => {
+      expect(() => validateEnv({ ...base, EMAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_HOST/);
+      expect(validateEnv(smtp).SMTP_SECURITY).toBe('starttls');
+    });
+    it('needs SMTP user and password together', () => {
+      expect(() => validateEnv({ ...smtp, SMTP_USER: 'u' })).toThrow(/SMTP_PASSWORD/);
+    });
+    it('refuses plaintext smtp in production', () => {
+      expect(() => validateEnv({ ...smtp, NODE_ENV: 'production', SMTP_SECURITY: 'none' })).toThrow(
+        /SMTP_SECURITY/,
+      );
+    });
+    it('refuses verify mode without a working transport', () => {
+      expect(() => validateEnv({ ...base, SIGNUP_MODE: 'verify', EMAIL_TRANSPORT: 'disabled' })).toThrow(
+        /SIGNUP_MODE/,
+      );
+      expect(validateEnv({ ...smtp, SIGNUP_MODE: 'verify' }).SIGNUP_MODE).toBe('verify');
+    });
+  });
 });

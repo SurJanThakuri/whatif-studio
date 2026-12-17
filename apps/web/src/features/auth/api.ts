@@ -1,4 +1,4 @@
-import type { AuthResponse, MessageResponse, UserDto } from '@whatif/contracts';
+import type { AuthResponse, MessageResponse, RegisterPendingResponse, UserDto } from '@whatif/contracts';
 import type {
   ChangePasswordInput,
   DeleteAccountInput,
@@ -20,7 +20,8 @@ export const authApi = {
       throw e;
     }
   },
-  register: (b: RegisterInput) => apiRequest<AuthResponse>('POST', '/auth/register', b),
+  register: (b: RegisterInput) =>
+    apiRequest<AuthResponse | RegisterPendingResponse>('POST', '/auth/register', b),
   login: (b: LoginInput) => apiRequest<AuthResponse>('POST', '/auth/login', b),
   logout: () => apiRequest<void>('POST', '/auth/logout'),
   forgotPassword: (b: ForgotPasswordInput) => apiRequest<MessageResponse>('POST', '/auth/forgot-password', b),

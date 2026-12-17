@@ -46,7 +46,17 @@ const envSchema = z
     TRUST_PROXY: boolFlag('false'),
     SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
     /** console: log emails (dev only) · memory: keep in memory (tests) · disabled: send nothing. */
-    EMAIL_TRANSPORT: z.enum(['console', 'memory', 'disabled']).default('console'),
+    EMAIL_TRANSPORT: z.enum(['console', 'memory', 'smtp', 'disabled']).default('console'),
+    /** From header for outgoing mail, e.g. "WhatIf Studio <no-reply@example.com>". Required for smtp. */
+    EMAIL_FROM: blankToUndefined(z.string().min(3).max(200).optional()),
+    SMTP_HOST: blankToUndefined(z.string().min(1).max(253).optional()),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    /** starttls: upgrade on port 587 · tls: implicit TLS (port 465) · none: plaintext, loopback/dev only. */
+    SMTP_SECURITY: z.enum(['starttls', 'tls', 'none']).default('starttls'),
+    SMTP_USER: blankToUndefined(z.string().min(1).max(320).optional()),
+    SMTP_PASSWORD: blankToUndefined(z.string().min(1).max(500).optional()),
+    /** open: sign-up signs in immediately · verify: sign-up never reveals whether an email exists; email must be verified before sign-in. */
+    SIGNUP_MODE: z.enum(['open', 'verify']).default('open'),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
     AUTH_RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).default(60),
     ACCOUNT_RETENTION_DAYS: z.coerce.number().int().min(0).default(30),
@@ -99,6 +109,35 @@ const envSchema = z
           message: 'required when AI_ENABLED=true',
         });
       }
+    }
+    if (env.EMAIL_TRANSPORT === 'smtp') {
+      if (!env.SMTP_HOST) {
+        ctx.addIssue({ code: 'custom', path: ['SMTP_HOST'], message: 'required when EMAIL_TRANSPORT=smtp' });
+      }
+      if (!env.EMAIL_FROM) {
+        ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'required when EMAIL_TRANSPORT=smtp' });
+      }
+      if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMTP_PASSWORD'],
+          message: 'SMTP_USER and SMTP_PASSWORD must be set together',
+        });
+      }
+      if (env.NODE_ENV === 'production' && env.SMTP_SECURITY === 'none') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMTP_SECURITY'],
+          message: 'plaintext SMTP is not allowed in production; use starttls or tls',
+        });
+      }
+    }
+    if (env.SIGNUP_MODE === 'verify' && env.EMAIL_TRANSPORT === 'disabled') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SIGNUP_MODE'],
+        message: 'verify mode needs a working email transport (smtp, or console/memory outside production)',
+      });
     }
     if (env.NODE_ENV === 'production' && env.EMAIL_TRANSPORT === 'console') {
       ctx.addIssue({

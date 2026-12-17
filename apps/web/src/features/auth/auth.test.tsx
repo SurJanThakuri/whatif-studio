@@ -106,6 +106,26 @@ describe('registration', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('sam@example.test');
   });
 
+  it('shows a check-your-email page when the server asks for verification', async () => {
+    mockApi({
+      'GET /users/me': () => signedOut,
+      'POST /auth/register': () => ({
+        status: 202,
+        body: {
+          status: 'verification_required',
+          message: 'Check your email to finish creating your account.',
+        },
+      }),
+    });
+    renderAt('/register');
+    await userEvent.type(await screen.findByLabelText('Email'), 'sam@example.test');
+    await userEvent.type(screen.getByLabelText('Password'), 'a-long-enough-password');
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+    expect(await screen.findByText('Check your email')).toBeInTheDocument();
+    expect(screen.getByText(/sam@example.test/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /go to sign in/i })).toBeInTheDocument();
+  });
+
   it('shows an actionable message for a duplicate email', async () => {
     mockApi({
       'GET /users/me': () => signedOut,

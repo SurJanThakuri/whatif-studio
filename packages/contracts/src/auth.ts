@@ -16,6 +16,12 @@ export interface AuthResponse {
   user: UserDto;
 }
 
+/** Returned (202) by sign-up when the server runs in verify mode; identical whether or not the email already had an account. */
+export interface RegisterPendingResponse {
+  status: 'verification_required';
+  message: string;
+}
+
 export interface MessageResponse {
   message: string;
 }

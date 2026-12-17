@@ -185,3 +185,7 @@ None for M02. (Docker Desktop still absent; use `DATABASE_URL` pointing at any P
 
 - Prisma pinned to 6.x rather than 7 (7 requires driver adapters and a new config file; revisit later).
 - OpenAPI (`@nestjs/swagger`) is not added yet; planned when API surface exists (M02/M03).
+
+## Follow-up: SMTP email and verify-first sign-up (D-09, D-10)
+
+Added `EMAIL_TRANSPORT=smtp` and `SIGNUP_MODE=verify` (see D-55). Tests run: api 219 passed (13 new incl. a fake SMTP conversation), web 74 passed; lint, typecheck, build clean. Real provider delivery not tested. Production should set `SIGNUP_MODE=verify` with a real SMTP provider.

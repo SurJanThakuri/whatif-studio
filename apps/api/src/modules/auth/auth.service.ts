@@ -44,8 +44,22 @@ export class AuthService {
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  async register(input: RegisterInput) {
+  /**
+   * open mode: creates the account and signs in (a duplicate email is a 409).
+   * verify mode: never reveals whether the email already has an account (D-09). The caller always
+   * answers "check your email"; the address owner gets the real outcome by mail.
+   */
+  async register(
+    input: RegisterInput,
+  ): Promise<
+    | { kind: 'signed_in'; user: User; session: { token: string; expiresAt: Date } }
+    | { kind: 'verification_required' }
+  > {
     const passwordHash = await this.hasher.hash(input.password);
+    if (this.env.SIGNUP_MODE === 'verify') {
+      await this.registerPending(input, passwordHash);
+      return { kind: 'verification_required' };
+    }
     try {
       const { user, session } = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
@@ -64,13 +78,60 @@ export class AuthService {
         return { user: created, session: s };
       });
       await this.sendVerification(user);
-      return { user, session };
+      return { kind: 'signed_in', user, session };
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         throw new DomainException(409, 'EMAIL_IN_USE', 'An account with this email already exists.');
       }
       throw e;
     }
+  }
+
+  private async registerPending(input: RegisterInput, passwordHash: string) {
+    const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
+    if (existing?.deletedAt) return; // retained for the deletion grace period: say nothing
+    if (existing?.emailVerifiedAt) {
+      try {
+        await this.email.send(this.email.existingAccountEmail(existing.email));
+      } catch {
+        // Provider unavailable: the caller still gets the same generic answer.
+      }
+      return;
+    }
+    let user: User;
+    if (existing) {
+      // Unverified account: the newest sign-up wins, so someone who pre-registered another person's
+      // address cannot keep a password the real owner never chose.
+      user = await this.prisma.$transaction(async (tx) => {
+        await this.sessions.revokeAllForUser(existing.id, undefined, tx);
+        return tx.user.update({
+          where: { id: existing.id },
+          data: { passwordHash, displayName: input.displayName ?? null },
+        });
+      });
+    } else {
+      try {
+        user = await this.prisma.$transaction(async (tx) => {
+          const created = await tx.user.create({
+            data: { email: input.email, passwordHash, displayName: input.displayName ?? null },
+          });
+          await this.audit.record(
+            {
+              actorUserId: created.id,
+              resourceType: 'user',
+              resourceId: created.id,
+              action: 'account.registered',
+            },
+            tx,
+          );
+          return created;
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return; // lost a race
+        throw e;
+      }
+    }
+    await this.sendVerification(user);
   }
 
   async login(email: string, password: string) {
@@ -86,6 +147,14 @@ export class AuthService {
         action: 'login.failed',
       });
       throw new DomainException(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+    }
+    if (this.env.SIGNUP_MODE === 'verify' && !user.emailVerifiedAt) {
+      await this.sendVerification(user);
+      throw new DomainException(
+        403,
+        'EMAIL_NOT_VERIFIED',
+        'Confirm your email first. We just sent you a new confirmation link.',
+      );
     }
     const session = await this.sessions.create(user.id);
     await this.audit.record({
@@ -154,7 +223,11 @@ export class AuthService {
         data: { usedAt: new Date() },
       });
       if (claimed.count !== 1) throw invalidToken('reset');
-      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      // Following a mailed reset link also proves the address belongs to this person.
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { passwordHash, emailVerifiedAt: record.user.emailVerifiedAt ?? new Date() },
+      });
       await this.sessions.revokeAllForUser(record.userId, undefined, tx);
       await this.audit.record(
         {
