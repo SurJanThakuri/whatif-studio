@@ -135,8 +135,16 @@ async function main() {
       description: string,
       category: 'CAREER' | 'EDUCATION' | 'PURCHASE',
       status: 'DRAFT' | 'ACTIVE' = 'ACTIVE',
+      opts: { options?: string[]; currency?: string } = {},
     ) {
-      const decision = await call<Dec['decision']>('POST', '/decisions', { title, description, category });
+      const decision = await call<Dec['decision']>('POST', '/decisions', {
+        title,
+        description,
+        category,
+        ...(opts.options ? { options: opts.options } : {}),
+      });
+      if (opts.currency)
+        await call('POST', `/decisions/${decision.id}/currency`, { currencyCode: opts.currency });
       const vars = (await call<Vars>('GET', `/decisions/${decision.id}/variables`)).variables;
       if (status === 'ACTIVE')
         await call('POST', `/decisions/${decision.id}/activate`, { version: decision.version }).catch(
@@ -334,7 +342,47 @@ async function main() {
       annualInterestRate: 11,
     });
 
-    // 4. A draft with almost nothing entered: shows the "not ready" states
+    // 4. Career in NPR: a NPR 50,000 salary; switch job, switch career, or take a 6-month break
+    const npr = await createDecision(
+      'Switch job, switch career, or take a break?',
+      'I earn NPR 50,000 a month. Compare moving to a better-paid job, changing career at a lower start, and taking six months off before returning to work.',
+      'CAREER',
+      'ACTIVE',
+      { options: ['Switch job', 'Switch career', 'Take a 6-month break'], currency: 'NPR' },
+    );
+    await setValues(
+      npr,
+      {
+        currentMonthlyIncome: 50000,
+        monthlyExpenses: 38000,
+        currentSavings: 300000,
+        // after the move (or after the break, for the third option)
+        expectedMonthlyIncomeByOption: [62000, 42000, 50000],
+        annualIncomeGrowthRate: [8, 14, 4],
+        oneTimeTrainingCost: [0, 40000, 0],
+        monthlyTrainingCost: [0, 5000, 0],
+        transitionDurationMonths: [1, 6, 1],
+        incomeGapMonths: [0, 0, 6],
+        incomeDuringGap: [0, 0, 0],
+        projectionHorizonMonths: 36,
+      },
+      {
+        sources: { currentMonthlyIncome: 'Current salary', monthlyExpenses: 'Average of recent months' },
+        status: 'ESTIMATE',
+      },
+    );
+    await call('POST', `/decisions/${npr.id}/simulations`);
+    await scenario(npr, 'Better job offer', 'The new job pays NPR 70,000.', {
+      expectedMonthlyIncomeByOption: [70000, 42000, 50000],
+    });
+    await scenario(npr, 'Slower career switch', 'The new career starts at NPR 36,000.', {
+      expectedMonthlyIncomeByOption: [62000, 36000, 50000],
+    });
+    await scenario(npr, 'Break lasts 9 months', 'It takes longer to find work after the break.', {
+      incomeGapMonths: [0, 0, 9],
+    });
+
+    // 5. A draft with almost nothing entered: shows the "not ready" states
     const draft = await createDecision(
       'Which city should I relocate to?',
       'Just started: no numbers entered yet.',
