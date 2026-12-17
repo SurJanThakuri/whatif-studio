@@ -48,4 +48,4 @@ Run API tests with `TEST_DATABASE_URL` set to the `whatif_test` URL (see `.env.e
 
 ## Demo data (development only)
 
-`yarn db:seed` creates `demo@whatif.local` (password `local-demo-password`, override with `SEED_DEMO_PASSWORD`) with one sample decision. It refuses to run when `NODE_ENV=production` or the database host is not local.
+`yarn db:seed` **empties every table** of the local database (except the migration history) and then builds a demo workspace through the real API, so every saved calculation comes from the real engine: `demo@whatif.local` (password `local-demo-password`, override with `SEED_DEMO_PASSWORD`) with four decisions — a career decision (3 options, 3 scenarios, all calculated), a decided education decision (outcome, next steps, a review), a purchase decision with a stress scenario, and an empty draft. Run `yarn build` first (the seed uses the built API). It refuses to run when `NODE_ENV=production` or the database host is not local. Everyone is signed out afterwards.
