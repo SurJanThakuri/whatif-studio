@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+// Imported here (in addition to app.factory) so Vercel's NestJS entrypoint detection recognizes this file.
+import '@nestjs/core';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createApp } from './app.factory';

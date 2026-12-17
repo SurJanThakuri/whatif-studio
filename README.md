@@ -135,6 +135,22 @@ The core product (accounts, decision workspace, templates and assumptions, calcu
 - [`docs/WHATIF_STUDIO_MASTER_IMPLEMENTATION_SPEC.md`](docs/WHATIF_STUDIO_MASTER_IMPLEMENTATION_SPEC.md) — product specification
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — contribution rules
 
+## Deployment
+
+The project is deployed on Vercel as two projects connected to this repository:
+
+| Project                   | Root directory | Production URL                       |
+| ------------------------- | -------------- | ------------------------------------ |
+| `whatif-studio` (web)     | `apps/web`     | https://whatif-studio-nu.vercel.app  |
+| `whatif-studio-api` (API) | `apps/api`     | https://whatif-studio-api.vercel.app |
+
+- The web project serves the Vite build and rewrites `/api/*` to the API project, so the browser uses a single origin with cookies and CSRF protection intact.
+- The API runs as a NestJS Vercel Function. Its PostgreSQL database is a free Neon database provisioned through the Vercel Marketplace (`whatif-db`).
+- Configuration lives in each app's `vercel.json`. Both use Corepack to run Yarn 4 (`corepack yarn install --immutable`).
+- Production API environment variables: `WEB_ORIGIN=https://whatif-studio-nu.vercel.app`, `EMAIL_TRANSPORT=disabled`, `TRUST_PROXY=true`, `AI_ENABLED=false`, `BILLING_ENABLED=false`, `DEFAULT_PLAN=beta`, `SIGNUP_MODE=open`. `DATABASE_URL` is provided by the Neon integration.
+- Database migrations are applied from a machine with access to the database using the direct (unpooled) Neon connection string: `DATABASE_URL=<unpooled url> yarn workspace @whatif/api db:migrate`.
+- Email features (verification, password reset) require configuring an SMTP provider and changing `EMAIL_TRANSPORT`; with `EMAIL_TRANSPORT=disabled` those emails are not delivered.
+
 ## Contributing
 
 Use Yarn only, never commit secrets or `.env` files, and keep core flows independent of AI. Work through `docs/IMPLEMENTATION_STATUS.md` and record deviations in `docs/DECISIONS_AND_OPEN_QUESTIONS.md`. `main` is protected: changes go through pull requests and must pass CI.
