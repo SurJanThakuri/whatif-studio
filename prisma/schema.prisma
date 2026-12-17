@@ -1,7 +1,8 @@
 // WhatIf Studio — Prisma schema. Domain models are added milestone by milestone
 // (User in M02, DecisionSpace in M03, ...). Migrations are committed.
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
