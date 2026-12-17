@@ -28,6 +28,8 @@ const envSchema = z
     /** Days a failed payment keeps its entitlement. */
     BILLING_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(7),
     /** Per user, per minute, across simulations and sensitivity runs. */
+    /** Playground what-if calculations per user per minute (read-only, nothing stored). */
+    PLAYGROUND_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).default(600),
     COMPUTE_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(10_000).default(60),
     EXPORT_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
     EXPORTS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),

@@ -33,7 +33,10 @@ export function mockApi(handlers: Record<string, Handler>) {
       const method = init?.method ?? 'GET';
       const path = String(url).replace('/api/v1', '');
       const call: Call = { method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined };
-      calls.push(call);
+      // The playground tab loads by default; it is only recorded when a test deliberately handles it.
+      const playgroundDefault =
+        !handlers[`${method} ${path}`] && /^\/decisions\/[^/]+\/playground$/.test(path);
+      if (!playgroundDefault) calls.push(call);
       const handler =
         handlers[`${method} ${path}`] ??
         // defaults: beta plan with everything on, and the optional AI helper off, unless a test says otherwise
@@ -54,6 +57,11 @@ export function mockApi(handlers: Record<string, Handler>) {
               body: { enabled: false, consented: false, remainingToday: null },
             })
           : undefined);
+      if (playgroundDefault)
+        return new Response(
+          JSON.stringify({ error: { code: 'NOT_READY', message: 'Not ready.', requestId: 'r' } }),
+          { status: 409 },
+        );
       if (!handler) throw new Error(`Unhandled request: ${method} ${path}`);
       const { status = 200, body } = handler(call);
       return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });

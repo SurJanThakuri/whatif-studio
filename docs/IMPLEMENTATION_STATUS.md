@@ -193,3 +193,7 @@ Added `EMAIL_TRANSPORT=smtp` and `SIGNUP_MODE=verify` (see D-55). Tests run: api
 ## Follow-up: legal and support pages (D-53, D-54, D-56)
 
 Public routes `/privacy`, `/terms`, `/support`, footer/sidebar/sign-up links, operator contact via `VITE_*`. Tests run: web 78 passed, e2e 2 passed (axe now covers the three pages), lint and typecheck clean. Legal review still required.
+
+## Follow-up: Playground (D-57)
+
+Interactive what-if tab (sliders, live ranking, chart with ghost lines, leader-change banner, save as scenario). Tests run: api 222 passed (3 new), web 84 passed (6 new), e2e 2 passed (journey now drags a slider and saves a scenario; axe audit covers the tab), lint/typecheck/build clean.

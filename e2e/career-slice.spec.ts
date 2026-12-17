@@ -115,6 +115,19 @@ test('career decision: create → assume → scenarios → calculate → compare
   await expect(rank.getByRole('row').nth(1)).toContainText('Expected monthly income after the change'); // largest swing first
   await expect(page.getByText(/not a forecast/i).first()).toBeVisible();
 
+  // 6c. playground: drag a value, every option responds live; keep it as a real scenario
+  await goToTab(page, 'Playground');
+  const board = page.getByRole('list', { name: /ranking by/i });
+  await expect(board).toBeVisible();
+  const expenses = page.getByLabel(/^Monthly expenses/).first();
+  await expenses.focus();
+  await expenses.press('End'); // slider jumps to its maximum
+  await expect(page.getByText(/vs\. saved/i).first()).toBeVisible();
+  await shot(page, 'playground-desktop');
+  await page.getByLabel('Scenario name').fill('Costs spike');
+  await page.getByRole('button', { name: 'Save as scenario' }).click();
+  await expect(page.getByText(/Saved “Costs spike” as a scenario/)).toBeVisible();
+
   // 7. reload: everything is still there, from the server
   await page.reload();
   await goToTab(page, 'Results');

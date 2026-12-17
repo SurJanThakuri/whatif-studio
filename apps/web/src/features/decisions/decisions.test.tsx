@@ -160,6 +160,7 @@ describe('workspace', () => {
     }));
     open();
     renderAt(`/app/decisions/${d.id}`);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
     expect(await screen.findByRole('heading', { level: 1, name: d.title })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Decision outline' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument();
@@ -171,6 +172,7 @@ describe('workspace', () => {
   it('blocks activation until there are two options and explains why', async () => {
     open({}, decision({ options: [decision().options[0]!] }));
     renderAt(`/app/decisions/${d.id}`);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
     const btn = await screen.findByRole('button', { name: /start exploring/i });
     expect(btn).toBeDisabled();
     expect(screen.getByText(/add a second option/i)).toBeInTheDocument();
@@ -253,6 +255,7 @@ describe('workspace', () => {
       }),
     });
     renderAt(`/app/decisions/${d.id}`);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
     const title = await screen.findByLabelText('Title');
     await userEvent.clear(title);
     await userEvent.type(title, 'My edit');

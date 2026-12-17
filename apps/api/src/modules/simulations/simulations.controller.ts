@@ -9,8 +9,9 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ComputeThrottleGuard } from '../../common/compute-throttle.guard';
+import { ComputeThrottleGuard, PlaygroundThrottleGuard } from '../../common/compute-throttle.guard';
 import type {
+  PlaygroundDto,
   ResultsStateDto,
   SensitivityOptionsDto,
   SensitivityResponseDto,
@@ -18,7 +19,12 @@ import type {
   SnapshotDto,
   SnapshotListDto,
 } from '@whatif/contracts';
-import { sensitivitySchema, type SensitivityInput } from '@whatif/validation';
+import {
+  playgroundSchema,
+  sensitivitySchema,
+  type PlaygroundInput,
+  type SensitivityInput,
+} from '@whatif/validation';
 import { z } from 'zod';
 import { Auth, type AuthContext } from '../../common/auth.decorators';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
@@ -87,6 +93,18 @@ export class SimulationsController {
     q: { scenarioId?: string },
   ): Promise<SensitivityOptionsDto> {
     return this.sims.sensitivityOptions(a.userId, id, q.scenarioId ?? null);
+  }
+
+  /** Read-only what-if calculation of every option with changed values; nothing is stored. */
+  @UseGuards(PlaygroundThrottleGuard)
+  @HttpCode(200)
+  @Post('playground')
+  playground(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Body(new ZodValidationPipe(playgroundSchema)) b: PlaygroundInput,
+  ): Promise<PlaygroundDto> {
+    return this.sims.playground(a.userId, id, b);
   }
 
   @UseGuards(ComputeThrottleGuard)

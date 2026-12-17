@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type ScenarioSnapshot } from '@prisma/client';
 import {
   getTemplateVersion,
+  type PlaygroundDto,
+  type PlaygroundParameterDto,
   type ResultsStateDto,
   type SensitivityOptionsDto,
   type SensitivityResponseDto,
@@ -20,7 +22,7 @@ import {
   runSweep,
   sensitivityOptions,
 } from '@whatif/decision-engine';
-import type { SensitivityInput } from '@whatif/validation';
+import type { PlaygroundInput, SensitivityInput } from '@whatif/validation';
 import type { ApiFieldError } from '@whatif/contracts';
 import { DomainException } from '../../common/http-exception.filter';
 import { ValidationFailedException } from '../../common/validation-failed.exception';
@@ -30,7 +32,7 @@ import { EntitlementsService } from '../entitlements/entitlements.service';
 import { InputsService } from '../inputs/inputs.service';
 import { readinessFromData, toAssumptionRows } from '../inputs/readiness-data';
 import { resolveAssumptions } from '../inputs/resolve';
-import { buildModelRequests, InputAssemblyError } from './model-inputs';
+import { buildModelRequests, InputAssemblyError, variableKeyFor } from './model-inputs';
 
 const MAX_LIST = 100;
 
@@ -419,6 +421,85 @@ export class SimulationsService {
       }
       throw e;
     }
+  }
+
+  /**
+   * What-if sandbox: applies the given values to a copy of the decision's inputs and recalculates every option
+   * with the real engine. Nothing is stored and no snapshot is created, so it can never alter a saved result.
+   * Only the inputs sensitivity analysis may vary (amounts and rates) can be changed.
+   */
+  async playground(userId: string, id: string, body: PlaygroundInput): Promise<PlaygroundDto> {
+    await this.owned(userId, id);
+    const scenarioId = body.scenarioId ?? null;
+    const requests = await this.requestsFor(userId, id, scenarioId);
+    const perRequest = requests.map((req) => ({
+      req,
+      params: sensitivityOptions(req.modelId, req.modelVersion, req.input).parameters,
+    }));
+    const parameters: PlaygroundParameterDto[] = perRequest.flatMap(({ req, params }) =>
+      params.map((p) => ({
+        field: p.field,
+        label: p.label,
+        kind: p.kind,
+        variableKey: variableKeyFor(req.modelId, p.field),
+        optionId: req.option?.id ?? null,
+        optionName: req.option?.name ?? null,
+        baseValue: p.baseValue,
+      })),
+    );
+    const unknown: ApiFieldError[] = [];
+    body.changes.forEach((c, i) => {
+      const ok = parameters.some(
+        (p) => p.field === c.field && (c.optionId == null || p.optionId === c.optionId),
+      );
+      if (!ok)
+        unknown.push({
+          path: `changes.${i}.field`,
+          code: 'UNKNOWN_PARAMETER',
+          message: 'That value can’t be explored for this decision.',
+        });
+    });
+    if (unknown.length > 0) throw new ValidationFailedException(unknown);
+
+    const calculatedAt = new Date().toISOString();
+    const options = perRequest.map(({ req, params }) => {
+      const input: Record<string, unknown> = { ...req.input };
+      for (const c of body.changes) {
+        const applies = c.optionId == null || c.optionId === req.option?.id;
+        if (applies && params.some((p) => p.field === c.field)) input[c.field] = c.value;
+      }
+      const base = {
+        optionId: req.option?.id ?? null,
+        optionName: req.option?.name ?? null,
+        modelId: req.modelId,
+        currency: (req.input.currency as string | undefined) ?? null,
+      };
+      try {
+        const out = runModel({
+          modelId: req.modelId,
+          modelVersion: req.modelVersion,
+          input,
+          calculatedAt,
+        });
+        return { ...base, result: out.result, warnings: [...req.warnings, ...out.warnings], problem: null };
+      } catch (e) {
+        if (e instanceof InvalidInputError)
+          return {
+            ...base,
+            result: null,
+            warnings: [],
+            problem: e.issues.map((i) => i.message).join(' '),
+          };
+        throw e;
+      }
+    });
+    return {
+      scenarioId,
+      currency: (requests[0]?.input.currency as string | undefined) ?? null,
+      parameters,
+      options,
+      note: 'A throwaway what-if: nothing here is saved, and it is not a forecast. Save it as a scenario to keep it.',
+    };
   }
 
   async list(

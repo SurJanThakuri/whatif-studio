@@ -101,6 +101,11 @@ const FIELDS: Record<string, { perOption: boolean; fields: Field[] }> = {
   },
 };
 
+/** The template variable that feeds an engine input field (null when the field is not template-bound). */
+export function variableKeyFor(modelId: string, field: string): string | null {
+  return FIELDS[modelId]?.fields.find((f) => f.to === field)?.key ?? null;
+}
+
 export interface BuildArgs {
   bindings: ReadonlyArray<{ modelId: string; modelVersion: string }>;
   variables: readonly InputVariable[];

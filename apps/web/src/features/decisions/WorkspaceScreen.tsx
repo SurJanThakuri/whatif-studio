@@ -14,6 +14,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ApiError } from '@/lib/api';
 import { InputsPanel } from '../inputs/InputsPanel';
 import { JournalPanel } from '../journal/JournalPanel';
+import { PlaygroundPanel } from '../playground/PlaygroundPanel';
 import { ResultsPanel } from '../results/ResultsPanel';
 import { NewVariableForm, VariableForm } from '../inputs/VariableForms';
 import { useVariables } from '../inputs/queries';
@@ -27,6 +28,7 @@ import { SaveIndicator } from './workspace/SaveIndicator';
 import type { Section, Selection } from './workspace/types';
 
 const SECTIONS: Array<[Section, string]> = [
+  ['playground', 'Playground'],
   ['overview', 'Overview'],
   ['options', 'Options'],
   ['factors', 'Factors'],
@@ -41,7 +43,7 @@ export function WorkspaceScreen() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const desktop = useMediaQuery('(min-width: 1024px)');
-  const [section, setSection] = useState<Section>('overview');
+  const [section, setSection] = useState<Section>('playground');
   const [selection, setSelection] = useState<Selection>(() =>
     window.matchMedia('(min-width: 1024px)').matches ? { kind: 'decision' } : null,
   );
@@ -172,7 +174,9 @@ export function WorkspaceScreen() {
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[16rem_minmax(0,1fr)_21rem]">
+      <div
+        className={`grid min-h-0 flex-1 ${section === 'playground' ? 'lg:grid-cols-[16rem_minmax(0,1fr)]' : 'lg:grid-cols-[16rem_minmax(0,1fr)_21rem]'}`}
+      >
         {/* Left rail: options at a glance (desktop only; mobile uses the Options tab) */}
         <aside
           aria-label="Decision outline"
@@ -241,7 +245,12 @@ export function WorkspaceScreen() {
               </button>
             ))}
           </div>
-          <div className={`mx-auto space-y-4 ${section === 'results' ? 'max-w-4xl' : 'max-w-2xl'}`}>
+          <div
+            className={`mx-auto space-y-4 ${section === 'playground' ? 'max-w-6xl' : section === 'results' ? 'max-w-4xl' : 'max-w-2xl'}`}
+          >
+            {section === 'playground' && (
+              <PlaygroundPanel decision={decision} readOnly={readOnly} goTo={setSection} />
+            )}
             {section === 'overview' && (
               <OverviewPanel decision={decision} readOnly={readOnly} goTo={setSection} />
             )}
@@ -269,7 +278,7 @@ export function WorkspaceScreen() {
         </main>
 
         {/* Right inspector (desktop) */}
-        {desktop && (
+        {desktop && section !== 'playground' && (
           <aside aria-label="Inspector" className="overflow-y-auto border-l border-line bg-surface p-4">
             {inspector}
           </aside>

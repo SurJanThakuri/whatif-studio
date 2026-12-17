@@ -49,7 +49,9 @@ export const TIMELINE_LABEL: Record<string, string> = {
  * Reads a stored result into comparable pieces. Unknown models yield an empty view instead of guesses, so a
  * future model can never show a fabricated chart.
  */
-export function viewOf(s: SnapshotDto): SnapshotView | null {
+export function viewOf(
+  s: Pick<SnapshotDto, 'id' | 'modelId' | 'optionName' | 'currency' | 'result'>,
+): SnapshotView | null {
   const r = (s.result ?? {}) as R;
   const base = {
     snapshotId: s.id,

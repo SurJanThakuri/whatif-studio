@@ -5,4 +5,4 @@ export type Selection =
   | { kind: 'variable'; id: string }
   | { kind: 'newVariable' }
   | null;
-export type Section = 'overview' | 'options' | 'factors' | 'inputs' | 'results' | 'journal';
+export type Section = 'playground' | 'overview' | 'options' | 'factors' | 'inputs' | 'results' | 'journal';

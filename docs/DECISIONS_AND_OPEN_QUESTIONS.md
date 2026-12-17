@@ -82,3 +82,11 @@ Locked product decisions and the launch-time confirmation list are in the master
 - **Texts (D-54):** plain-language privacy notice, terms of use and support page written from `DATA_HANDLING.md` and the real behaviour of the code (no tracking, one cookie, optional AI, 30-day deletion grace, 24 h exports). Linked from the footer, the app sidebar and the sign-up form. Versioned by `LEGAL_VERSION`.
 - **Not legal advice.** They are drafts written by an engineer, with no governing-law, minimum-age or jurisdiction-specific clauses (e.g. GDPR controller details, data-subject-rights wording, consumer-law terms). Have them reviewed before public launch in any market that requires it, and update them whenever data handling changes (AI provider, SMTP provider, analytics, payments).
 - Accepting the terms is stated at sign-up but acceptance is not recorded per user.
+
+## D-57 — Playground: the default, interactive view of a decision
+
+- A new first tab, **Playground**, replaces the text-first Overview as the landing view. Sliders for every amount and rate recalculate all options live; results show as a ranked scoreboard (medals, bars, change versus the saved numbers), a chart with the saved lines ghosted behind the live ones, and a banner when the leader changes. Shuffle randomises within a sensible range; Reset undoes everything.
+- **Truthfulness:** a what-if is calculated by the real engine on the server (`POST /decisions/:id/playground`) but never stored: no snapshot, no side effects, labelled "not a forecast". Only "Save as scenario" writes anything, through the existing scenario, assumption and calculation endpoints, so the kept result is a normal immutable snapshot.
+- Only inputs that sensitivity analysis may vary (amounts and rates) are playable; structural inputs (months, counts) stay in Assumptions. The server rejects other fields.
+- Own per-user limit `PLAYGROUND_RATE_LIMIT_PER_MIN` (default 600) because dragging fires many cheap calls.
+- Not verified: feel on touch devices, very large option counts, screen-reader use of range sliders beyond the automated axe audit. The rest of the app (dashboard, other tabs) is unchanged and still mostly forms and tables.

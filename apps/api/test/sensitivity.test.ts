@@ -236,3 +236,73 @@ describe('input provenance on snapshots', () => {
     expect(again.body.provenance).toEqual(stay.provenance);
   });
 });
+
+describe('playground (what-if sandbox)', () => {
+  type Playground = import('@whatif/contracts').PlaygroundDto;
+  const income = (p: Playground, name: string) =>
+    (p.options.find((o) => o.optionName === name)!.result as { endingCumulativeNetCashFlow: string })
+      .endingCumulativeNetCashFlow;
+
+  it('recalculates every option with changed values, stores nothing and leaves saved results untouched', async () => {
+    const agent = await user();
+    const { d } = await career(agent);
+    const before = await t.prisma.scenarioSnapshot.count({ where: { decisionSpaceId: d.id } });
+    const baseRes = await agent.post(`${base(d)}/playground`).send({ changes: [] });
+    expect(baseRes.status, JSON.stringify(baseRes.body)).toBe(200);
+    const basePg = baseRes.body as Playground;
+    expect(basePg.parameters.length).toBeGreaterThan(0);
+    expect(basePg.parameters.find((p) => p.field === 'monthlyExpenses')?.variableKey).toBe('monthlyExpenses');
+    expect(income(basePg, d.options[0]!.name)).toBe('6000.00'); // (3000 − 2000) × 6, hand-checkable
+
+    const changed = await agent.post(`${base(d)}/playground`).send({
+      changes: [{ field: 'monthlyExpenses', optionId: null, value: '2500' }],
+    });
+    expect(changed.status).toBe(200);
+    expect(income(changed.body as Playground, d.options[0]!.name)).toBe('3000.00'); // (3000 − 2500) × 6
+
+    // a per-option change affects only that option
+    const one = await agent.post(`${base(d)}/playground`).send({
+      changes: [{ field: 'expectedMonthlyIncomeAfterTransition', optionId: d.options[0]!.id, value: '5000' }],
+    });
+    expect(income(one.body as Playground, d.options[0]!.name)).toBe('18000.00');
+    expect(income(one.body as Playground, d.options[1]!.name)).toBe(income(basePg, d.options[1]!.name));
+
+    expect(await t.prisma.scenarioSnapshot.count({ where: { decisionSpaceId: d.id } })).toBe(before);
+  });
+
+  it('reports a problem per option instead of failing when a value is invalid', async () => {
+    const agent = await user();
+    const { d } = await career(agent);
+    const res = await agent
+      .post(`${base(d)}/playground`)
+      .send({ changes: [{ field: 'monthlyExpenses', optionId: null, value: '-5' }] });
+    expect(res.status).toBe(200);
+    const pg = res.body as Playground;
+    expect(pg.options.every((o) => o.problem !== null && o.result === null)).toBe(true);
+  });
+
+  it('refuses fields that cannot be explored, needs an owner and a ready decision', async () => {
+    const agent = await user();
+    const { d } = await career(agent);
+    const bad = await agent
+      .post(`${base(d)}/playground`)
+      .send({ changes: [{ field: 'horizonMonths', optionId: null, value: '99' }] });
+    expect(bad.status).toBe(422);
+    const junk = await agent
+      .post(`${base(d)}/playground`)
+      .send({ changes: [{ field: 'monthlyExpenses', value: '1e9' }] });
+    expect(junk.status).toBe(422);
+    const other = await user();
+    expect((await other.post(`${base(d)}/playground`).send({ changes: [] })).status).toBe(404);
+    const draft = await career(agent, false);
+    expect((await agent.post(`${base(draft.d)}/playground`).send({ changes: [] })).status).toBe(409);
+    expect(
+      (
+        await t
+          .agent()
+          .post(`${base(d)}/playground`)
+          .send({ changes: [] })
+      ).status,
+    ).toBe(401);
+  });
+});

@@ -54,7 +54,7 @@ test('main screens have no automated WCAG A/AA violations', async ({ page }) => 
   await page.getByRole('button', { name: 'Create decision' }).click();
   await expect(page).toHaveURL(/\/app\/decisions\/[0-9a-f-]{36}/);
 
-  for (const tab of ['Options', 'Factors', 'Assumptions', 'Results', 'Decide']) {
+  for (const tab of ['Playground', 'Options', 'Factors', 'Assumptions', 'Results', 'Decide']) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('tab', { name: tab, selected: true })).toBeVisible();
     await audit(page, `workspace ${tab}`);
