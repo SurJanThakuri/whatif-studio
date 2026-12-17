@@ -20,6 +20,7 @@ import { DomainException } from '../../common/http-exception.filter';
 import { APP_ENV, type AppEnv } from '../../config/env';
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { variableSeed } from '../inputs/inputs.service';
 import { toDecisionDto, toSummaryDto } from './decisions.mapper';
 
@@ -49,6 +50,7 @@ export class DecisionsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly entitlements: EntitlementsService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -104,6 +106,7 @@ export class DecisionsService implements OnModuleInit, OnModuleDestroy {
   // ---------- decision aggregate ----------
 
   async create(userId: string, input: CreateDecisionInput): Promise<DecisionDto> {
+    await this.entitlements.requireDecisionRoom(userId);
     // The template version is pinned here; later template versions never alter this decision.
     const template = getTemplateForCategory(input.category);
     const optionNames = input.options ?? template.defaultOptions.map((o) => o.name);
@@ -235,6 +238,8 @@ export class DecisionsService implements OnModuleInit, OnModuleDestroy {
   /** Restores an archived decision to its previous status, or recovers a soft-deleted one within the retention window. */
   async restore(userId: string, id: string): Promise<DecisionDto> {
     const d = await this.owned(userId, id, { includeDeleted: true });
+    // Coming back into the active set counts against the plan's active-decision limit.
+    if (d.status !== 'ARCHIVED' || !d.deletedAt) await this.entitlements.requireDecisionRoom(userId);
     if (d.deletedAt) {
       await this.prisma.decisionSpace.update({
         where: { id },

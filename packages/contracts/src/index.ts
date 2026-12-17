@@ -9,3 +9,4 @@ export * from './scenarios';
 export * from './sensitivity';
 export * from './journal';
 export * from './ai';
+export * from './entitlements';

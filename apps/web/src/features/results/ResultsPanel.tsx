@@ -4,6 +4,7 @@ import type { DecisionDto } from '@whatif/contracts';
 import { Alert, Button, Card, SelectField } from '@/components/ui';
 import { scenariosApi } from '../scenarios/api';
 import { resultsKey, useCalculate, useScenarios } from '../scenarios/queries';
+import { ExportCard } from '../exports/ExportCard';
 import { ExplainCard } from '../ai/AiParts';
 import { ProvenanceCard } from './ProvenanceCard';
 import { SensitivityPanel } from './SensitivityPanel';
@@ -381,6 +382,7 @@ export function ResultsPanel({ decision }: { decision: DecisionDto }) {
         snapshots={available.find((a) => selectedIds.includes(a.id))?.data.latest?.snapshots ?? []}
       />
       {decision.category !== 'CUSTOM' && <SensitivityPanel decision={decision} />}
+      <ExportCard decisionId={decision.id} />
       {firstSnapshot && <ExplainCard decisionId={decision.id} snapshot={firstSnapshot} />}
 
       {explanation && (

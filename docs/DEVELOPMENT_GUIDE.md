@@ -24,7 +24,7 @@ yarn db:seed
 
 ## Environment
 
-Copy `.env.example` to `.env` (never commit `.env`). `AI_ENABLED=false` and no API keys are needed. To try AI locally, set `AI_ENABLED=true`, `AI_PROVIDER_BASE_URL` (e.g. a local OpenAI-compatible server such as `http://localhost:11434/v1`) and `AI_PROVIDER_MODEL`; then switch on “Allow AI assistance” in Settings. Optional: `AI_PROVIDER_API_KEY`, `AI_TIMEOUT_MS`, `AI_DAILY_REQUEST_CAP`.
+Copy `.env.example` to `.env` (never commit `.env`). `AI_ENABLED=false` and no API keys are needed. To try AI locally, set `AI_ENABLED=true`, `AI_PROVIDER_BASE_URL` (e.g. a local OpenAI-compatible server such as `http://localhost:11434/v1`) and `AI_PROVIDER_MODEL`; then switch on “Allow AI assistance” in Settings. Optional: `AI_PROVIDER_API_KEY`, `AI_TIMEOUT_MS`, `AI_DAILY_REQUEST_CAP`. Plans and limits: `DEFAULT_PLAN=beta` (default, everything on) or `free` (enforces the free limits). Exports: `EXPORT_TTL_HOURS`, `EXPORTS_PER_HOUR`. Analytics: `ANALYTICS_ENABLED=true` needs `ANALYTICS_SALT` (16+ chars). `BILLING_ENABLED=true` is refused until a provider adapter exists.
 
 ## Observed environment (2026-12-16)
 

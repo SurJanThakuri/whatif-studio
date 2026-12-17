@@ -36,7 +36,19 @@ export function mockApi(handlers: Record<string, Handler>) {
       calls.push(call);
       const handler =
         handlers[`${method} ${path}`] ??
-        // the optional AI helper is off unless a test turns it on
+        // defaults: beta plan with everything on, and the optional AI helper off, unless a test says otherwise
+        (method === 'GET' && path === '/users/me/entitlements'
+          ? (): { status?: number; body?: unknown } => ({
+              body: {
+                plan: 'beta',
+                features: { export: true, sensitivity: true },
+                limits: { activeDecisions: null, scenariosPerDecision: null },
+                usage: { activeDecisions: 0 },
+                decisionPasses: [],
+                paymentsEnabled: false,
+              },
+            })
+          : undefined) ??
         (method === 'GET' && path === '/ai/status'
           ? (): { status?: number; body?: unknown } => ({
               body: { enabled: false, consented: false, remainingToday: null },

@@ -21,6 +21,17 @@ const envSchema = z
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     AI_ENABLED: aiEnabledFlagSchema,
+    /** Plan everyone gets without a purchase. beta = everything unlimited; free = the limited free plan. */
+    DEFAULT_PLAN: z.enum(['beta', 'free']).default('beta'),
+    /** No billing provider is bundled; true is refused at startup until an adapter is installed. */
+    BILLING_ENABLED: boolFlag('false'),
+    /** Days a failed payment keeps its entitlement. */
+    BILLING_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(7),
+    EXPORT_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    EXPORTS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
+    /** First-party product analytics, pseudonymous and aggregate-only. Needs ANALYTICS_SALT when on. */
+    ANALYTICS_ENABLED: boolFlag('false'),
+    ANALYTICS_SALT: blankToUndefined(z.string().min(16).optional()),
     /** OpenAI-compatible chat-completions base URL (https, or http on loopback for a local model). */
     AI_PROVIDER_BASE_URL: blankToUndefined(z.string().url().optional()),
     /** Optional: local models usually need none. Never logged. */
@@ -41,6 +52,20 @@ const envSchema = z
     DECISION_RETENTION_DAYS: z.coerce.number().int().min(0).default(30),
   })
   .superRefine((env, ctx) => {
+    if (env.BILLING_ENABLED) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BILLING_ENABLED'],
+        message: 'no billing provider adapter is installed; payments stay disabled until one is added',
+      });
+    }
+    if (env.ANALYTICS_ENABLED && !env.ANALYTICS_SALT) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ANALYTICS_SALT'],
+        message: 'required (16+ chars) when ANALYTICS_ENABLED=true',
+      });
+    }
     if (env.AI_ENABLED) {
       if (!env.AI_PROVIDER_BASE_URL) {
         ctx.addIssue({

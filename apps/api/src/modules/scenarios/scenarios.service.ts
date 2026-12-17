@@ -18,6 +18,7 @@ import type {
 import { DomainException } from '../../common/http-exception.filter';
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { InputsService } from '../inputs/inputs.service';
 
 const notFound = new DomainException(404, 'NOT_FOUND', 'Scenario not found.');
@@ -56,6 +57,7 @@ export class ScenariosService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly inputs: InputsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   // ---------- access ----------
@@ -140,6 +142,7 @@ export class ScenariosService {
 
   async create(userId: string, id: string, input: CreateScenarioInput): Promise<ScenarioResponse> {
     await this.editableDecision(userId, id);
+    await this.entitlements.requireScenarioRoom(userId, id);
     return this.prisma.$transaction(async (tx) => {
       await this.assertRoom(tx, id);
       const s = await tx.scenario.create({
@@ -186,6 +189,7 @@ export class ScenariosService {
     input: DuplicateScenarioInput,
   ): Promise<ScenarioResponse> {
     await this.editableDecision(userId, id);
+    await this.entitlements.requireScenarioRoom(userId, id);
     return this.prisma.$transaction(async (tx) => {
       const source = await this.find(tx, id, scenarioId);
       await this.assertRoom(tx, id);
@@ -239,6 +243,7 @@ export class ScenariosService {
 
   async restore(userId: string, id: string, scenarioId: string, version: number): Promise<ScenarioResponse> {
     await this.editableDecision(userId, id);
+    await this.entitlements.requireScenarioRoom(userId, id);
     return this.prisma.$transaction(async (tx) => {
       const current = await this.find(tx, id, scenarioId);
       if (current.status === 'ACTIVE' && current.version !== version) throw conflict();

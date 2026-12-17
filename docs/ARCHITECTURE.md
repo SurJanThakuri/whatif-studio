@@ -31,7 +31,11 @@ docs/  e2e/  scripts/
 
 `AI_ENABLED=false` by default. `apps/api/src/modules/ai`: `AiProvider` seam (`complete({system,user,signal}) → text`), a disabled provider and an OpenAI-compatible adapter, prompts (`ai.prompts.ts`), grounding filter (`ai.grounding.ts`) and `AiService`, which admits a call only if the server switch, the user's consent (`User.aiAssistanceEnabled`) and the daily cap (`ai_usage_events`) allow it, validates provider output with strict schemas from `@whatif/validation`, and returns drafts only. The AI never writes; deterministic engine numbers are the only numbers. The deterministic explanation in the snapshot remains the default; the AI reading is an additional, labelled draft. No key, no paid call, no workflow depends on AI.
 
-## Current state (M09)
+## Exports, entitlements, billing, analytics (M11)
+
+`modules/exports` generates CSV/PDF on request into `export_files` (owner-scoped, random id, expiring). `modules/entitlements` is the only place that decides what an account may do (`EntitlementsService.requireFeature/requireDecisionRoom/requireScenarioRoom`); plans are server config and `DEFAULT_PLAN` selects the baseline. `BillingService.applyEvent` is the only way grants are created and is driven by normalised events from a future `BillingProvider`; no route creates grants. `modules/analytics` is an interceptor writing pseudonymous, whitelisted events when enabled.
+
+## Current state (M11)
 
 M07 plus `modules/journal` (outcome, actions, append-only reviews) and the web `features/journal` (Decide tab). Sensitivity (M08) is a pure engine module (`sensitivity.ts`) exposed read-only through the simulations module; snapshots carry input provenance in their context.
 

@@ -1,5 +1,8 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
 import { APP_ENV, type AppEnv } from './config/env';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { ExportsModule } from './modules/exports/exports.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AiModule } from './modules/ai/ai.module';
 import { AuditModule } from './infrastructure/audit/audit.module';
 import { EmailModule } from './infrastructure/email/email.module';
@@ -31,6 +34,9 @@ export class AppModule {
         JournalModule,
         TemplatesModule,
         AiModule,
+        EntitlementsModule,
+        ExportsModule,
+        AnalyticsModule,
         HealthModule,
       ],
       providers: [{ provide: APP_ENV, useValue: env }],

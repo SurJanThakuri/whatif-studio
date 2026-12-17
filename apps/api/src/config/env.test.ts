@@ -54,4 +54,23 @@ describe('validateEnv', () => {
       );
     });
   });
+
+  describe('billing, analytics and plans', () => {
+    const base = { DATABASE_URL: 'postgresql://x' };
+    it('defaults: beta plan, payments and analytics off', () => {
+      const env = validateEnv(base);
+      expect(env.DEFAULT_PLAN).toBe('beta');
+      expect(env.BILLING_ENABLED).toBe(false);
+      expect(env.ANALYTICS_ENABLED).toBe(false);
+    });
+    it('refuses to enable payments while no provider adapter exists', () => {
+      expect(() => validateEnv({ ...base, BILLING_ENABLED: 'true' })).toThrow(/BILLING_ENABLED/);
+    });
+    it('requires a salt for analytics', () => {
+      expect(() => validateEnv({ ...base, ANALYTICS_ENABLED: 'true' })).toThrow(/ANALYTICS_SALT/);
+      expect(
+        validateEnv({ ...base, ANALYTICS_ENABLED: 'true', ANALYTICS_SALT: 'x'.repeat(16) }).ANALYTICS_ENABLED,
+      ).toBe(true);
+    });
+  });
 });

@@ -26,6 +26,7 @@ import { DomainException } from '../../common/http-exception.filter';
 import { ValidationFailedException } from '../../common/validation-failed.exception';
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { InputsService } from '../inputs/inputs.service';
 import { readinessFromData, toAssumptionRows } from '../inputs/readiness-data';
 import { resolveAssumptions } from '../inputs/resolve';
@@ -74,6 +75,7 @@ export class SimulationsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly inputs: InputsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   private async owned(userId: string, id: string) {
@@ -338,6 +340,8 @@ export class SimulationsService {
     id: string,
     scenarioId: string | null,
   ): Promise<SensitivityOptionsDto> {
+    await this.owned(userId, id);
+    await this.entitlements.requireFeature(userId, 'sensitivity', id);
     const requests = await this.requestsFor(userId, id, scenarioId);
     return {
       scenarioId,
@@ -356,6 +360,8 @@ export class SimulationsService {
 
   /** Reproducible, read-only analysis: nothing is stored and no snapshot is created. */
   async sensitivity(userId: string, id: string, body: SensitivityInput): Promise<SensitivityResponseDto> {
+    await this.owned(userId, id);
+    await this.entitlements.requireFeature(userId, 'sensitivity', id);
     const scenarioId = body.scenarioId ?? null;
     const requests = await this.requestsFor(userId, id, scenarioId);
     const optionId = body.optionId ?? null;

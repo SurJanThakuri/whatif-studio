@@ -41,6 +41,8 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   decisions               DecisionSpace[]
   aiUsageEvents           AiUsageEvent[]
+  entitlementGrants       EntitlementGrant[]
+  exportFiles             ExportFile[]
 
   @@index([deletedAt])
   @@map("users")
@@ -453,4 +455,86 @@ model AiUsageEvent {
 
   @@index([userId, createdAt])
   @@map("ai_usage_events")
+}
+
+enum GrantStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  REFUNDED
+}
+
+/// A paid entitlement. Created only from verified, normalised billing events (never from a client callback).
+/// externalRef identifies the purchase/subscription at the provider; one grant per externalRef.
+model EntitlementGrant {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  /// Plan id from server config (e.g. decision_pass, plus).
+  plan         String
+  /// Set for a one-decision pass; null = applies to the whole account.
+  decisionId   String?     @map("decision_id") @db.Uuid
+  status       GrantStatus @default(ACTIVE)
+  externalRef  String      @unique @map("external_ref")
+  startsAt     DateTime    @map("starts_at")
+  /// End of the paid period once cancelled; null = open ended.
+  endsAt       DateTime?   @map("ends_at")
+  /// While PAST_DUE the grant still counts until this moment.
+  graceEndsAt  DateTime?   @map("grace_ends_at")
+  /// Provider time of the newest event applied; older events are ignored (out-of-order protection).
+  lastEventAt  DateTime    @map("last_event_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("entitlement_grants")
+}
+
+/// Every provider event we have seen, for idempotency (providerEventId is unique). Holds no payment details.
+model BillingEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  providerEventId String   @unique @map("provider_event_id")
+  type            String
+  occurredAt      DateTime @map("occurred_at")
+  /// APPLIED | STALE (older than the grant's latest event) | IGNORED
+  outcome         String
+  receivedAt      DateTime @default(now()) @map("received_at")
+
+  @@map("billing_events")
+}
+
+/// A generated export, kept only until expiresAt. Download requires the owner's session; the id is random.
+model ExportFile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  decisionId  String   @map("decision_id") @db.Uuid
+  kind        String
+  filename    String
+  contentType String   @map("content_type")
+  content     Bytes
+  sha256      String
+  createdAt   DateTime @default(now()) @map("created_at")
+  expiresAt   DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("export_files")
+}
+
+/// Privacy-minimised product events: pseudonymous subject (HMAC), event name, day and a few whitelisted
+/// enum properties. Never titles, text, amounts or email. Off unless ANALYTICS_ENABLED.
+model AnalyticsEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  subject   String
+  name      String
+  day       DateTime @db.Date
+  props     Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([name, day])
+  @@index([subject, name])
+  @@map("analytics_events")
 }

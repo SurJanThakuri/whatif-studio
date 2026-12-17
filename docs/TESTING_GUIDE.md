@@ -26,9 +26,11 @@ They need a real PostgreSQL and fail loudly without one: set `TEST_DATABASE_URL`
 
 `yarn build` first, then `yarn test:e2e` (needs the Docker database up and migrated; uses `TEST_DATABASE_URL`). Playwright starts the API on :3100 and the web app on :5174 itself and uses the system Microsoft Edge (set `E2E_BROWSER=chromium` and run `yarn playwright install chromium` to use Playwright's own). Set `E2E_SHOTS=<existing dir>` to keep screenshots. Each run registers a fresh user, so data accumulates in the test database only.
 
-## Results to date (M10)
+## Results to date (M11)
 
-engine 45/45, contracts 6/6, validation 14/14, api 182/182, web 70/70, e2e 1/1.
+engine 45/45, contracts 6/6, validation 14/14, api 205/205, web 73/73, e2e 1/1.
+
+Plan limits are tested by starting a second app with `DEFAULT_PLAN=free` (`startTestApp` overrides); billing is tested by calling `BillingService.applyEvent` with synthetic events because no provider exists.
 
 AI tests (`apps/api/test/ai.test.ts`) run the real HTTP adapter against a local fake server on 127.0.0.1; no real provider or key is ever contacted. Compare row counts per user (not global) so parallel test files cannot interfere.
 
