@@ -108,6 +108,13 @@ test('career decision: create → assume → scenarios → calculate → compare
   await shot(page, 'results-desktop');
   await expect(page.getByRole('img', { name: /cumulative net cash flow chart/i })).toBeVisible();
 
+  // 6b. sensitivity: which assumption moves the result most (read-only, no snapshot is created)
+  await page.getByRole('button', { name: 'Analyse' }).click();
+  const rank = page.getByRole('table', { name: /changing each assumption by 10%/i });
+  await expect(rank).toBeVisible();
+  await expect(rank.getByRole('row').nth(1)).toContainText('Expected monthly income after the change'); // largest swing first
+  await expect(page.getByText(/not a forecast/i).first()).toBeVisible();
+
   // 7. reload: everything is still there, from the server
   await page.reload();
   await goToTab(page, 'Results');

@@ -4,6 +4,8 @@ import type { DecisionDto } from '@whatif/contracts';
 import { Alert, Button, Card, SelectField } from '@/components/ui';
 import { scenariosApi } from '../scenarios/api';
 import { resultsKey, useCalculate, useScenarios } from '../scenarios/queries';
+import { ProvenanceCard } from './ProvenanceCard';
+import { SensitivityPanel } from './SensitivityPanel';
 import { blockers, formatValue, metricChoices, viewOf, type Scalar, type Source } from './metrics';
 
 const EChart = lazy(() => import('./EChart'));
@@ -373,6 +375,11 @@ export function ResultsPanel({ decision }: { decision: DecisionDto }) {
           </details>
         </Card>
       )}
+
+      <ProvenanceCard
+        snapshots={available.find((a) => selectedIds.includes(a.id))?.data.latest?.snapshots ?? []}
+      />
+      {decision.category !== 'CUSTOM' && <SensitivityPanel decision={decision} />}
 
       {explanation && (
         <Card>

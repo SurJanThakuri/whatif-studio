@@ -14,3 +14,23 @@ export {
   type PurchasePath,
   type LoanRow,
 } from './models/purchase';
+export {
+  HIGH_IMPACT_SHARE,
+  RANK_LIMITS,
+  SWEEP_LIMITS,
+  SensitivityRequestError,
+  metricsFor,
+  rankSensitivity,
+  readMetric,
+  runSweep,
+  sensitivityOptions,
+  sweepValues,
+  type MetricDef,
+  type ParamKind,
+  type RankResult,
+  type RankRow,
+  type SensitivityOptions,
+  type SensitivityPoint,
+  type SweepRequest,
+  type SweepResult,
+} from './sensitivity';

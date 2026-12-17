@@ -217,6 +217,7 @@ describe('results freshness', () => {
     warningCount: 0,
     calculatedAt: new Date().toISOString(),
     input: {},
+    provenance: [],
     result: { endingCumulativeNetCashFlow: '6000.00', breakEvenMonth: 0 },
     warnings: [],
     explanation: { formulas: [], assumptions: [], limitations: [] },

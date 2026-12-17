@@ -1,5 +1,13 @@
-import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import type { ResultsStateDto, SimulationRunDto, SnapshotDto, SnapshotListDto } from '@whatif/contracts';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import type {
+  ResultsStateDto,
+  SensitivityOptionsDto,
+  SensitivityResponseDto,
+  SimulationRunDto,
+  SnapshotDto,
+  SnapshotListDto,
+} from '@whatif/contracts';
+import { sensitivitySchema, type SensitivityInput } from '@whatif/validation';
 import { z } from 'zod';
 import { Auth, type AuthContext } from '../../common/auth.decorators';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
@@ -56,6 +64,26 @@ export class SimulationsController {
     @Query(new ZodValidationPipe(listQuery)) q: ListQuery,
   ): Promise<SnapshotListDto> {
     return this.sims.list(a.userId, id, q.limit, q.runId, scenarioId);
+  }
+
+  @Get('sensitivity/options')
+  sensitivityOptions(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Query(new ZodValidationPipe(z.object({ scenarioId: z.string().uuid().optional() }).strict()))
+    q: { scenarioId?: string },
+  ): Promise<SensitivityOptionsDto> {
+    return this.sims.sensitivityOptions(a.userId, id, q.scenarioId ?? null);
+  }
+
+  @HttpCode(200)
+  @Post('sensitivity')
+  sensitivity(
+    @Auth() a: AuthContext,
+    @Param('id', uuid()) id: string,
+    @Body(new ZodValidationPipe(sensitivitySchema)) b: SensitivityInput,
+  ): Promise<SensitivityResponseDto> {
+    return this.sims.sensitivity(a.userId, id, b);
   }
 
   @Get('snapshots')

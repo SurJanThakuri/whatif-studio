@@ -1,3 +1,4 @@
+import type { ProvenanceItem } from '@whatif/contracts';
 import type { CalculationWarning } from '@whatif/decision-engine';
 import { assumptionKey, type AssumptionRow } from '../inputs/resolve';
 
@@ -18,6 +19,8 @@ export interface ModelRequest {
   input: Record<string, unknown>;
   /** Notes from assembling the input (for example an optional input marked unknown). */
   warnings: CalculationWarning[];
+  /** Where each engine input came from (kept with the snapshot). */
+  provenance: ProvenanceItem[];
 }
 
 export class InputAssemblyError extends Error {
@@ -136,6 +139,7 @@ export function buildModelRequests(args: BuildArgs): ModelRequest[] {
     for (const option of targets) {
       const input: Record<string, unknown> = { currency };
       const warnings: CalculationWarning[] = [];
+      const provenance: ProvenanceItem[] = [];
       for (const f of spec.fields) {
         const v = byKey.get(f.key);
         const row = v
@@ -164,8 +168,18 @@ export function buildModelRequests(args: BuildArgs): ModelRequest[] {
           continue;
         }
         input[f.to] = f.map ? f.map(row.value) : row.value;
+        provenance.push({
+          field: f.to,
+          variableKey: v.key,
+          variableLabel: v.label,
+          optionName: v.perOption ? (option?.name ?? null) : null,
+          status: row.status,
+          sourceDescription: row.sourceDescription ?? null,
+          notes: row.notes ?? null,
+          fromScenario: row.scenarioId !== null,
+        });
       }
-      out.push({ modelId: b.modelId, modelVersion: b.modelVersion, option, input, warnings });
+      out.push({ modelId: b.modelId, modelVersion: b.modelVersion, option, input, warnings, provenance });
     }
   }
   return out;

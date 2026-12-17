@@ -18,6 +18,8 @@ export const toAssumptionRows = (rows: readonly DecisionAssumption[]): Assumptio
     scenarioId: r.scenarioId,
     status: r.status,
     value: (r.valueJson as string | number | boolean | null) ?? null,
+    sourceDescription: r.sourceDescription,
+    notes: r.notes,
   }));
 
 /**

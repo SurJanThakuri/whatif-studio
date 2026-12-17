@@ -4,13 +4,23 @@ import { Prisma, type ScenarioSnapshot } from '@prisma/client';
 import {
   getTemplateVersion,
   type ResultsStateDto,
+  type SensitivityOptionsDto,
+  type SensitivityResponseDto,
   type SimulationRunDto,
   type StaleReason,
   type SnapshotDto,
   type SnapshotListDto,
   type SnapshotSummaryDto,
 } from '@whatif/contracts';
-import { InvalidInputError, runModel } from '@whatif/decision-engine';
+import {
+  InvalidInputError,
+  SensitivityRequestError,
+  rankSensitivity,
+  runModel,
+  runSweep,
+  sensitivityOptions,
+} from '@whatif/decision-engine';
+import type { SensitivityInput } from '@whatif/validation';
 import type { ApiFieldError } from '@whatif/contracts';
 import { DomainException } from '../../common/http-exception.filter';
 import { ValidationFailedException } from '../../common/validation-failed.exception';
@@ -55,6 +65,7 @@ export const toSnapshotDto = (s: ScenarioSnapshot): SnapshotDto => ({
   warnings: s.warningsJson as unknown as SnapshotDto['warnings'],
   explanation: s.explanationJson as unknown as SnapshotDto['explanation'],
   units: s.unitsJson as unknown as Record<string, string>,
+  provenance: ((s.contextJson ?? {}) as { provenance?: SnapshotDto['provenance'] }).provenance ?? [],
 });
 
 @Injectable()
@@ -197,6 +208,7 @@ export class SimulationsService {
                   contextJson: asJson({
                     optionName: req.option?.name ?? null,
                     scenarioName: scenario?.name ?? null,
+                    provenance: req.provenance,
                   }),
                   status: 'SUCCEEDED',
                   calculatedAt,
@@ -306,6 +318,101 @@ export class SimulationsService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
+  }
+
+  /** Requests for a scenario (or the baseline), read in one consistent transaction, after the readiness check. */
+  private async requestsFor(userId: string, id: string, scenarioId: string | null) {
+    await this.owned(userId, id);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const ctx = await this.load(tx, id, scenarioId);
+        return this.assemble(ctx, scenarioId);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  /** Which inputs can be varied and which result metrics can be tracked, per option. */
+  async sensitivityOptions(
+    userId: string,
+    id: string,
+    scenarioId: string | null,
+  ): Promise<SensitivityOptionsDto> {
+    const requests = await this.requestsFor(userId, id, scenarioId);
+    return {
+      scenarioId,
+      currency: (requests[0]?.input.currency as string | undefined) ?? null,
+      targets: requests.map((req) => {
+        const o = sensitivityOptions(req.modelId, req.modelVersion, req.input);
+        return {
+          optionId: req.option?.id ?? null,
+          optionName: req.option?.name ?? null,
+          parameters: o.parameters,
+          metrics: o.metrics,
+        };
+      }),
+    };
+  }
+
+  /** Reproducible, read-only analysis: nothing is stored and no snapshot is created. */
+  async sensitivity(userId: string, id: string, body: SensitivityInput): Promise<SensitivityResponseDto> {
+    const scenarioId = body.scenarioId ?? null;
+    const requests = await this.requestsFor(userId, id, scenarioId);
+    const optionId = body.optionId ?? null;
+    const req =
+      requests.length === 1 && requests[0]!.option === null
+        ? requests[0]
+        : requests.find((r) => r.option?.id === optionId);
+    if (!req)
+      throw new ValidationFailedException([
+        { path: 'optionId', code: 'REQUIRED', message: 'Choose which option to analyse.' },
+      ]);
+    const base = {
+      scenarioId,
+      optionId: req.option?.id ?? null,
+      optionName: req.option?.name ?? null,
+      currency: (req.input.currency as string | undefined) ?? null,
+      note: 'Shows how this result responds when one assumption changes and everything else stays the same. It is not a forecast and says nothing about how likely any value is.',
+    };
+    try {
+      if (body.mode === 'rank')
+        return {
+          ...base,
+          mode: 'rank',
+          rank: rankSensitivity({
+            modelId: req.modelId,
+            modelVersion: req.modelVersion,
+            input: req.input,
+            metricKey: body.metric,
+            changePercent: body.changePercent,
+          }),
+        };
+      return {
+        ...base,
+        mode: 'sweep',
+        sweep: runSweep({
+          modelId: req.modelId,
+          modelVersion: req.modelVersion,
+          input: req.input,
+          field: body.field,
+          low: body.low,
+          high: body.high,
+          steps: body.steps,
+          metricKey: body.metric,
+        }),
+      };
+    } catch (e) {
+      if (e instanceof SensitivityRequestError) {
+        const path = {
+          UNKNOWN_PARAMETER: 'field',
+          NOT_PROVIDED: 'field',
+          BAD_RANGE: 'low',
+          UNKNOWN_METRIC: 'metric',
+        }[e.code];
+        throw new ValidationFailedException([{ path, code: e.code, message: e.message }]);
+      }
+      throw e;
+    }
   }
 
   async list(

@@ -14,3 +14,4 @@ export * from './auth';
 export * from './decisions';
 export * from './inputs';
 export * from './scenarios';
+export * from './sensitivity';

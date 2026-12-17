@@ -30,6 +30,20 @@ export interface SnapshotSummaryDto {
   calculatedAt: string;
 }
 
+/** Where one calculation input came from, as it was when the calculation ran. */
+export interface ProvenanceItem {
+  /** Engine input field. */
+  field: string;
+  variableKey: string;
+  variableLabel: string;
+  optionName: string | null;
+  status: 'CONFIRMED' | 'ESTIMATE' | 'ASSUMPTION' | 'UNKNOWN';
+  sourceDescription: string | null;
+  notes: string | null;
+  /** True when a scenario overrode the baseline value. */
+  fromScenario: boolean;
+}
+
 export interface SnapshotExplanation {
   formulas: string[];
   assumptions: string[];
@@ -44,6 +58,8 @@ export interface SnapshotDto extends SnapshotSummaryDto {
   warnings: SnapshotWarning[];
   explanation: SnapshotExplanation;
   units: Record<string, string>;
+  /** Source of each input as recorded at calculation time (empty for calculations made before M08). */
+  provenance: ProvenanceItem[];
 }
 
 export interface SimulationRunDto {

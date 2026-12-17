@@ -38,7 +38,19 @@ const snap = (over: Partial<SnapshotDto> & { name: string; cum: string[]; ending
   status: 'SUCCEEDED',
   warningCount: 0,
   calculatedAt: new Date().toISOString(),
-  input: {},
+  input: { monthlyExpenses: '2000' },
+  provenance: [
+    {
+      field: 'monthlyExpenses',
+      variableKey: 'monthlyExpenses',
+      variableLabel: 'Monthly expenses',
+      optionName: null,
+      status: 'ESTIMATE' as const,
+      sourceDescription: 'Bank statements',
+      notes: null,
+      fromScenario: false,
+    },
+  ],
   warnings: [],
   units: {},
   explanation: {
@@ -119,7 +131,24 @@ const latest = (snaps: SnapshotDto[]) => ({
   snapshots: snaps,
 });
 
-function open(base: ResultsStateDto, scen: ResultsStateDto | null) {
+const sensOptions = {
+  scenarioId: null,
+  currency: 'USD',
+  targets: [
+    {
+      optionId: 'o-Stay',
+      optionName: 'Stay',
+      parameters: [{ field: 'monthlyExpenses', label: 'Monthly expenses', kind: 'money', baseValue: '2000' }],
+      metrics: [{ key: 'endingCumulativeNetCashFlow', label: 'Ending cumulative net cash flow' }],
+    },
+  ],
+};
+
+function open(
+  base: ResultsStateDto,
+  scen: ResultsStateDto | null,
+  extra: Record<string, () => { status?: number; body?: unknown }> = {},
+) {
   return mockApi({
     'GET /users/me': () => ({ body: { user } }),
     [`GET ${url}`]: () => ({ body: d }),
@@ -128,6 +157,8 @@ function open(base: ResultsStateDto, scen: ResultsStateDto | null) {
     [`GET ${url}/readiness`]: () => ({ body: readiness() }),
     [`GET ${url}/scenarios`]: () => ({ body: { scenarios: scen ? [scenario] : [] } }),
     [`GET ${url}/results`]: () => ({ body: base }),
+    [`GET ${url}/sensitivity/options`]: () => ({ body: sensOptions }),
+    ...extra,
     [`GET ${url}/scenarios/${SID}/results`]: () => ({ body: scen ?? state({}) }),
   });
 }
@@ -195,6 +226,77 @@ describe('results tab', () => {
     open(state({ latest: latest([a]) }), state({ scenarioId: SID, latest: latest([b]) }));
     await go();
     expect(await screen.findByText(/different time horizons \(2 and 3 months\)/i)).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: /cumulative net cash flow/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('sensitivity and provenance', () => {
+  const stay = snap({ name: 'Stay', cum: ['100.00', '200.00'], ending: '200.00' });
+  const rank = {
+    mode: 'rank',
+    scenarioId: null,
+    optionId: 'o-Stay',
+    optionName: 'Stay',
+    currency: 'USD',
+    note: 'Shows how this result responds when one assumption changes. It is not a forecast and says nothing about how likely any value is.',
+    rank: {
+      metricKey: 'endingCumulativeNetCashFlow',
+      changePercent: 10,
+      baseMetric: '6000.00',
+      skippedZero: [],
+      method: 'Each input is moved to 10% below and 10% above its own value, one at a time.',
+      rows: [
+        {
+          field: 'monthlyExpenses',
+          label: 'Monthly expenses',
+          kind: 'money',
+          baseValue: '2000',
+          low: { value: '1800.00', metric: '7200.00' },
+          high: { value: '2200.00', metric: '4800.00' },
+          range: '2400.00',
+          highImpact: true,
+        },
+      ],
+    },
+  };
+
+  it('shows where each input came from, as recorded', async () => {
+    open(state({ latest: latest([stay]) }), null);
+    await go();
+    await userEvent.click(await screen.findByText('Inputs and where they came from'));
+    expect(await screen.findByText('Bank statements')).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Monthly expenses' })).toBeInTheDocument();
+  });
+
+  it('ranks assumptions, flags high impact and says it is not a forecast', async () => {
+    const calls = open(state({ latest: latest([stay]) }), null, {
+      [`POST ${url}/sensitivity`]: () => ({ body: rank }),
+    });
+    await go();
+    await userEvent.click(await screen.findByRole('button', { name: 'Analyse' }));
+    expect(
+      await screen.findByRole('table', { name: /changing each assumption by 10%/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('High impact')).toBeInTheDocument();
+    expect(screen.getByText(/worth checking how sure you are/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/not a forecast/i).length).toBeGreaterThan(0);
+    expect(calls.find((c) => c.path.endsWith('/sensitivity'))?.body).toMatchObject({
+      mode: 'rank',
+      optionId: 'o-Stay',
+      metric: 'endingCumulativeNetCashFlow',
+      changePercent: 10,
+    });
+  });
+
+  it('explains when the decision is not ready instead of showing controls', async () => {
+    open(state({ latest: latest([stay]) }), null, {
+      [`GET ${url}/sensitivity/options`]: () => ({
+        status: 409,
+        body: { error: { code: 'NOT_READY', message: 'x', requestId: 'r' } },
+      }),
+    });
+    await go();
+    expect(await screen.findByText(/complete the required assumptions first/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Analyse' })).not.toBeInTheDocument();
   });
 });

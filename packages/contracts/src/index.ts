@@ -6,3 +6,4 @@ export * from './inputs';
 export * from './templates';
 export * from './snapshots';
 export * from './scenarios';
+export * from './sensitivity';

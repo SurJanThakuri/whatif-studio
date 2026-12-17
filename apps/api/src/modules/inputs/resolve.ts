@@ -6,6 +6,8 @@ export interface AssumptionRow {
   scenarioId: string | null;
   status: AssumptionStatus;
   value: string | number | boolean | null;
+  sourceDescription?: string | null;
+  notes?: string | null;
 }
 
 export const assumptionKey = (variableId: string, optionId: string | null) =>
