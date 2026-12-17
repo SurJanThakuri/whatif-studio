@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { PlaygroundDto } from '@whatif/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, openSection, renderAt, user } from '@/test/render';
 import { boardOf, changesOf, dialsOf, ranked } from './model';
 
 vi.mock('../results/EChart', () => ({
@@ -122,6 +122,7 @@ describe('playground tab', () => {
       changes.length === 0 ? dto('500.00', '900.00') : dto('1500.00', '900.00'),
     );
     renderAt(`/app/decisions/${d.id}`);
+    await openSection('Playground');
     const list = await screen.findByRole('list', { name: /ranking by/i });
     const first = within(list).getAllByRole('heading', { level: 3 })[0]!;
     expect(first).toHaveTextContent('Transition');
@@ -155,6 +156,7 @@ describe('playground tab', () => {
       [`POST ${url}/scenarios/sc1/simulations`]: () => ({ status: 201, body: {} }),
     });
     renderAt(`/app/decisions/${d.id}`);
+    await openSection('Playground');
     await screen.findByRole('list', { name: /ranking by/i });
     const slider = screen
       .getAllByLabelText(/Monthly expenses/i)
@@ -181,6 +183,7 @@ describe('playground tab', () => {
       [`GET ${url}/scenarios`]: () => ({ body: { scenarios: [] } }),
     });
     renderAt(`/app/decisions/${d.id}`);
+    await openSection('Playground');
     expect(await screen.findByText(/needs the required assumptions first/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /go to assumptions/i })).toBeInTheDocument();
   });

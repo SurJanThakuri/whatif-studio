@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decision, summary } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -86,7 +86,7 @@ describe('dashboard', () => {
       [`POST ${url}/restore`]: () => ({ body: { ...archived, status: 'ACTIVE' } }),
     });
     renderAt('/app');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Archived' }));
+    await openSection('Archived');
     await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(calls.some((c) => c.path === `${url}/restore`)).toBe(true));
   });
@@ -152,7 +152,7 @@ describe('workspace', () => {
       ...extra,
     });
 
-  it('shows the three working areas on desktop: outline, canvas and inspector', async () => {
+  it('shows the three working areas on desktop: navigator, canvas and inspector', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({
       matches: q.includes('1024'),
       addEventListener: () => undefined,
@@ -160,9 +160,9 @@ describe('workspace', () => {
     }));
     open();
     renderAt(`/app/decisions/${d.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
+    await openSection('Overview');
     expect(await screen.findByRole('heading', { level: 1, name: d.title })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Decision outline' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Decision navigator' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument();
     expect(
       within(screen.getByRole('complementary', { name: 'Inspector' })).getByLabelText('Title'),
@@ -172,7 +172,7 @@ describe('workspace', () => {
   it('blocks activation until there are two options and explains why', async () => {
     open({}, decision({ options: [decision().options[0]!] }));
     renderAt(`/app/decisions/${d.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
+    await openSection('Overview');
     const btn = await screen.findByRole('button', { name: /start exploring/i });
     expect(btn).toBeDisabled();
     expect(screen.getByText(/add a second option/i)).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe('workspace', () => {
     );
     void real;
     renderAt(`/app/decisions/${d.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Options' }));
+    await openSection('Options');
     await userEvent.type(screen.getByLabelText('Add an option'), 'Retrain');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Saving…')).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('workspace', () => {
       }),
     });
     renderAt(`/app/decisions/${d.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Options' }));
+    await openSection('Options');
     await userEvent.type(screen.getByLabelText('Add an option'), 'Retrain');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText(/couldn’t save/i)).toBeInTheDocument();
@@ -255,7 +255,7 @@ describe('workspace', () => {
       }),
     });
     renderAt(`/app/decisions/${d.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Overview' }));
+    await openSection('Overview');
     const title = await screen.findByLabelText('Title');
     await userEvent.clear(title);
     await userEvent.type(title, 'My edit');
@@ -270,7 +270,7 @@ describe('workspace', () => {
     renderAt(`/app/decisions/${d.id}`);
     expect(await screen.findByText(/archived and read-only/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    await openSection('Options');
     expect(screen.queryByLabelText('Add an option')).not.toBeInTheDocument();
   });
 

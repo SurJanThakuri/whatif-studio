@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DecisionSummaryDto } from '@whatif/contracts';
+import { Icon, KIND, type Kind } from '@/components/Icon';
 import { Alert, Button, ErrorState } from '@/components/ui';
 import { useSession } from '@/features/auth/useSession';
 import { formatDate, relativeTime } from '@/lib/format';
@@ -15,6 +16,13 @@ const TABS: Array<[DecisionView, string]> = [
   ['archived', 'Archived'],
   ['deleted', 'Recently deleted'],
 ];
+
+const CATEGORY_KIND: Record<DecisionSummaryDto['category'], Kind> = {
+  CAREER: 'option',
+  EDUCATION: 'scenario',
+  PURCHASE: 'variable',
+  CUSTOM: 'compare',
+};
 
 function Row({ d, view, locale }: { d: DecisionSummaryDto; view: DecisionView; locale: string }) {
   const qc = useQueryClient();
@@ -36,7 +44,12 @@ function Row({ d, view, locale }: { d: DecisionSummaryDto; view: DecisionView; l
     </>
   );
   return (
-    <li className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-4">
+    <li className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 shadow-node transition-colors duration-100 hover:border-brand-700">
+      <span
+        className={`hidden size-10 shrink-0 items-center justify-center rounded-lg sm:flex ${KIND[CATEGORY_KIND[d.category]].chip}`}
+      >
+        <Icon name={KIND[CATEGORY_KIND[d.category]].icon} size={18} />
+      </span>
       {view === 'deleted' ? (
         <div className="min-w-0">{inner}</div>
       ) : (
@@ -69,14 +82,14 @@ export function DashboardScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Your decisions</h1>
+          <h1 className="font-display text-[28px] font-semibold leading-9 tracking-tight">Your decisions</h1>
           <p className="mt-1 text-ink-700">
             Each decision keeps its options, factors and history in one place.
           </p>
         </div>
         <Link
           to="/app/decisions/new"
-          className="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-600"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-600"
         >
           New decision
         </Link>

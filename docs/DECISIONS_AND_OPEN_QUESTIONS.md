@@ -90,3 +90,12 @@ Locked product decisions and the launch-time confirmation list are in the master
 - Only inputs that sensitivity analysis may vary (amounts and rates) are playable; structural inputs (months, counts) stay in Assumptions. The server rejects other fields.
 - Own per-user limit `PLAYGROUND_RATE_LIMIT_PER_MIN` (default 600) because dragging fires many cheap calls.
 - Not verified: feel on touch devices, very large option counts, screen-reader use of range sliders beyond the automated axe audit. The rest of the app (dashboard, other tabs) is unchanged and still mostly forms and tables.
+
+## D-58 — Redesign: decision canvas shell and a single active scenario
+
+- Applied the supplied design (calm off-white canvas, indigo primary, category hues, Wix Madefor Display / Instrument Sans / Source Code Pro, 52 px toolbar, 244 px navigator, node canvas with Bezier connectors, 300 px inspector, bottom-sheet inspector and vertical flow on phones, comparison view with "No automatic winner"). Tokens live in `apps/web/src/index.css`; legacy colour names are remapped.
+- **Canvas is the default workspace tab.** Tabs are now Canvas, Playground, Overview, Options, Factors & criteria, Variables & assumptions, Comparisons, Plan & review. Everything shown comes from real data; no fake zoom history, undo/redo, Templates or History entries.
+- **One active scenario, kept in the URL (`?scenario=`)** and shared by the toolbar tabs, navigator, canvas, comparison view and assumptions editor, so edits cannot land in a different scenario than the one shown.
+- Fonts are bundled (`@fontsource*`) and icons are an in-app SVG set instead of the mockups' Google-hosted fonts/icons: no third-party requests (see D-56).
+- Tests: unit tests use `openSection()` (opens the phone drawer when needed); e2e `goToTab` waits for the workspace to load first.
+- Not verified: visual fidelity against the mockups in a real browser by eye, touch behaviour, auth/onboarding/settings screens (only token-level restyling).

@@ -25,10 +25,17 @@ const shot = async (page: Page, name: string) => {
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
 };
 
-const goToTab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
+/** On a phone the section navigator lives in a drawer behind the menu button. */
+const goToTab = async (page: Page, name: string) => {
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  const tab = page.getByRole('tab', { name, exact: true });
+  await menu.or(tab).first().waitFor(); // the workspace may still be loading after a reload
+  if (await menu.isVisible()) await menu.click();
+  await tab.click();
+};
 
 async function calculate(page: Page, scenarioLabel: string | null) {
-  await goToTab(page, 'Assumptions');
+  await goToTab(page, 'Variables & assumptions');
   await page
     .getByLabel('Scenario', { exact: true })
     .selectOption(
@@ -64,7 +71,7 @@ test('career decision: create → assume → scenarios → calculate → compare
   const decisionId = page.url().match(/decisions\/([0-9a-f-]{36})/)![1]!;
 
   // 3. assumptions (required inputs only)
-  await goToTab(page, 'Assumptions');
+  await goToTab(page, 'Variables & assumptions');
   await saveValue(page, /value for current monthly income/i, '3000');
   await saveValue(page, /value for monthly expenses/i, '2000');
   await saveValue(page, /value for current savings/i, '1500');
@@ -94,7 +101,7 @@ test('career decision: create → assume → scenarios → calculate → compare
   await calculate(page, 'second');
 
   // 6. compare
-  await goToTab(page, 'Results');
+  await goToTab(page, 'Comparisons');
   await page.getByLabel('Metric').selectOption('endingCumulativeNetCashFlow');
   const table = page.getByRole('table', { name: /ending cumulative net cash flow/i });
   await expect(table.getByRole('columnheader', { name: 'Baseline' })).toBeVisible();
@@ -130,7 +137,7 @@ test('career decision: create → assume → scenarios → calculate → compare
 
   // 7. reload: everything is still there, from the server
   await page.reload();
-  await goToTab(page, 'Results');
+  await goToTab(page, 'Comparisons');
   await page.getByLabel('Metric').selectOption('endingCumulativeNetCashFlow');
   await expect(
     page
@@ -157,11 +164,12 @@ test('career decision: create → assume → scenarios → calculate → compare
     };
   const original = await detail(before.id);
 
-  await goToTab(page, 'Assumptions');
+  await goToTab(page, 'Variables & assumptions');
   await page.getByLabel('Scenario', { exact: true }).selectOption({ label: 'Baseline' });
+  await expect(page.getByText(/starting set of values/i)).toBeVisible(); // the editor really switched
   await saveValue(page, /value for expected monthly income/i, '3500', 0);
   await expect(page.getByText('Out of date', { exact: true })).toBeVisible();
-  await goToTab(page, 'Results');
+  await goToTab(page, 'Comparisons');
   await expect(page.getByText(/out of date: baseline/i)).toBeVisible();
 
   await calculate(page, null);
@@ -171,7 +179,7 @@ test('career decision: create → assume → scenarios → calculate → compare
   // 8b. decide, plan, and look back (the decision loop)
   await goToTab(page, 'Overview');
   await page.getByRole('button', { name: 'Start exploring this decision' }).click();
-  await goToTab(page, 'Decide');
+  await goToTab(page, 'Plan & review');
   await page.getByLabel('The option I chose').selectOption({ label: 'Stay in current role' });
   await page.getByLabel('Why (optional)').fill('Stability matters more right now.');
   await page.getByLabel(/how sure are you/i).selectOption('4');
@@ -189,7 +197,7 @@ test('career decision: create → assume → scenarios → calculate → compare
   await expect(comparison).toBeVisible();
   await expect(comparison).toContainText('1000'); // actual, next to the projection it was written against
   await page.reload();
-  await goToTab(page, 'Decide');
+  await goToTab(page, 'Plan & review');
   await expect(page.getByText('Talk to my manager').first()).toBeVisible();
   await expect(
     page.getByRole('table', { name: /actual compared with the original projection/i }),
@@ -198,7 +206,7 @@ test('career decision: create → assume → scenarios → calculate → compare
   // 9. mobile: the same results are usable without horizontal page scrolling
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload(); // a phone loads the page at this size; the inspector sheet starts closed
-  await goToTab(page, 'Results');
+  await goToTab(page, 'Comparisons');
   await expect(page.getByRole('table').first()).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
   await shot(page, 'results-mobile');

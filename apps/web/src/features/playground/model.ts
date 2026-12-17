@@ -2,7 +2,7 @@ import type { PlaygroundDto, PlaygroundParameterDto } from '@whatif/contracts';
 import { viewOf } from '../results/metrics';
 
 /** The one number each model is ranked by in the playground, and which direction is better. */
-const HEADLINE: Record<string, { key: string; label: string; higherIsBetter: boolean }> = {
+export const HEADLINE: Record<string, { key: string; label: string; higherIsBetter: boolean }> = {
   'career-cashflow': {
     key: 'endingCumulativeNetCashFlow',
     label: 'Ending cash position',

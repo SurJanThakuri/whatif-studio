@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ActionDto, OutcomeResponse, ReviewDto } from '@whatif/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,7 +35,7 @@ function open(
 }
 const go = async (id: string) => {
   renderAt(`/app/decisions/${id}`);
-  await userEvent.click(await screen.findByRole('tab', { name: 'Decide' }));
+  await openSection('Plan & review');
 };
 
 const active = decision({ status: 'ACTIVE' });

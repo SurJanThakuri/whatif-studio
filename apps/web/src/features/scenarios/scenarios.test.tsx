@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ResultsStateDto, ScenarioDto } from '@whatif/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assumption, decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -49,7 +49,7 @@ function open(scenarios: ScenarioDto[], extra: Record<string, H> = {}, rows = [a
   });
 }
 const go = (query = '') => renderAt(`/app/decisions/${d.id}${query}`);
-const toAssumptions = async () => userEvent.click(await screen.findByRole('tab', { name: 'Assumptions' }));
+const toAssumptions = async () => openSection('Variables & assumptions');
 
 describe('scenario selector', () => {
   it('lists the baseline and scenarios with how many values each changes', async () => {

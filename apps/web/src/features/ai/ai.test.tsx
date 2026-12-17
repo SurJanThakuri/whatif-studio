@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -114,7 +114,7 @@ describe('factor suggestions', () => {
       [`POST ${url}/factors`]: () => ({ body: { ...dec, factors: [] } }),
     });
     renderAt(`/app/decisions/${dec.id}`);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Factors' }));
+    await openSection('Factors & criteria');
     await userEvent.click(await screen.findByRole('button', { name: /suggest factors and questions/i }));
     expect(await screen.findByText('Commute time')).toBeInTheDocument();
     expect(screen.getByText(/notice period/i)).toBeInTheDocument();

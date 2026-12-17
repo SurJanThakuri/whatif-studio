@@ -83,3 +83,13 @@ export function renderAt(path: string) {
     </QueryClientProvider>,
   );
 }
+
+/** Switches decision section on any layout: on a phone the navigator lives in a drawer behind the menu button. */
+export async function openSection(name: string) {
+  const { screen: s } = await import('@testing-library/react');
+  const { default: ue } = await import('@testing-library/user-event');
+  await s.findByRole('heading', { level: 1 });
+  const phone = s.queryByRole('button', { name: 'Open navigation' });
+  if (phone) await ue.click(phone);
+  await ue.click(await s.findByRole('tab', { name }));
+}

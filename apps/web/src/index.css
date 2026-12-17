@@ -1,22 +1,56 @@
 @import 'tailwindcss';
 
-/* Design tokens — one source for color, type and radius. */
+/*
+ * Design tokens — "WhatIf Studio — Decision Intelligence System": a calm light canvas, white cards with hairline
+ * borders, deep indigo for action, and one muted hue per kind of thing (option, factor, variable, scenario, ...).
+ * Fonts are bundled with the app (no third-party requests). Legacy names (ink, line, brand, canvas) keep working
+ * and now point at the new palette.
+ */
 @theme {
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Wix Madefor Display', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
   --color-ink-900: #0f172a;
-  --color-ink-700: #334155;
+  --color-ink-700: #475569;
   --color-ink-500: #64748b;
   --color-line: #e2e8f0;
   --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
-  --color-brand-50: #f0fdfa;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-ok: #15803d;
+  --color-surface-low: #f1f5f9;
+  --color-canvas: #f8f9fc;
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-600: #4338ca;
+  --color-brand-700: #3730a3;
+  --color-brand-900: #1e1b4b;
+  --color-ok: #047857;
   --color-warn: #b45309;
   --color-bad: #b91c1c;
-  --radius-card: 0.875rem;
+
+  --color-sky-accent: #0369a1;
+  --color-sky-tint: #f0f9ff;
+  --color-on-sky-tint: #0c4a6e;
+  --color-teal-accent: #0f766e;
+  --color-teal-tint: #f0fdfa;
+  --color-on-teal-tint: #134e4a;
+  --color-amber-accent: #b45309;
+  --color-amber-tint: #fffbeb;
+  --color-on-amber-tint: #78350f;
+  --color-violet-accent: #6d28d9;
+  --color-violet-tint: #f5f3ff;
+  --color-on-violet-tint: #4c1d95;
+  --color-emerald-accent: #047857;
+  --color-emerald-tint: #ecfdf5;
+  --color-on-emerald-tint: #064e3b;
+  --color-slate-accent: #475569;
+  --color-slate-tint: #f1f5f9;
+  --color-on-slate-tint: #1e293b;
+
+  --radius-card: 12px;
+  --radius-node: 16px;
+
+  --shadow-node: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-selected: 0 0 0 2px #3730a3, 0 6px 20px rgba(55, 48, 163, 0.14);
 }
 
 html,
@@ -33,9 +67,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Numbers and money: monospaced, aligned. */
+.num,
+output {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas-dots {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
 }
 
 @media (prefers-reduced-motion: reduce) {

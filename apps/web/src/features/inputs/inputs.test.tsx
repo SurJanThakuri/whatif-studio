@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assumption, decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,7 +41,7 @@ function open(
     ...over.extra,
   });
 }
-const goToAssumptions = async () => userEvent.click(await screen.findByRole('tab', { name: 'Assumptions' }));
+const goToAssumptions = async () => openSection('Variables & assumptions');
 
 describe('assumptions panel', () => {
   it('groups inputs, marks required ones, shows units and the readiness state in words', async () => {

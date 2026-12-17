@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ResultsStateDto, ScenarioDto, SnapshotDto } from '@whatif/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decision, readiness, variable } from '@/test/fixtures';
-import { mockApi, renderAt, user } from '@/test/render';
+import { mockApi, renderAt, user, openSection } from '@/test/render';
 import { blockers, formatValue, viewOf, type Source } from './metrics';
 
 // canvas is not available in jsdom; the chart is decorative next to the table, which is what is asserted
@@ -164,7 +164,7 @@ function open(
 }
 const go = async () => {
   renderAt(`/app/decisions/${d.id}`);
-  await userEvent.click(await screen.findByRole('tab', { name: 'Results' }));
+  await openSection('Comparisons');
 };
 
 describe('results tab', () => {
