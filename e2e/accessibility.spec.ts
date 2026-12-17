@@ -31,7 +31,12 @@ test('main screens have no automated WCAG A/AA violations', async ({ page }) => 
   await audit(page, 'login');
   await page.goto('/register');
   await audit(page, 'register');
+  for (const p of ['privacy', 'terms', 'support']) {
+    await page.goto('/' + p);
+    await audit(page, p);
+  }
 
+  await page.goto('/register');
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();

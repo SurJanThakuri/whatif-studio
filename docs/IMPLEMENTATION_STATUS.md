@@ -189,3 +189,7 @@ None for M02. (Docker Desktop still absent; use `DATABASE_URL` pointing at any P
 ## Follow-up: SMTP email and verify-first sign-up (D-09, D-10)
 
 Added `EMAIL_TRANSPORT=smtp` and `SIGNUP_MODE=verify` (see D-55). Tests run: api 219 passed (13 new incl. a fake SMTP conversation), web 74 passed; lint, typecheck, build clean. Real provider delivery not tested. Production should set `SIGNUP_MODE=verify` with a real SMTP provider.
+
+## Follow-up: legal and support pages (D-53, D-54, D-56)
+
+Public routes `/privacy`, `/terms`, `/support`, footer/sidebar/sign-up links, operator contact via `VITE_*`. Tests run: web 78 passed, e2e 2 passed (axe now covers the three pages), lint and typecheck clean. Legal review still required.

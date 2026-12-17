@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { OfflineBanner } from '@/components/ui';
 import { authApi } from '@/features/auth/api';
 import { useSession, useSessionActions } from '@/features/auth/useSession';
+import { LegalLinks } from '@/screens/legal/LegalPage';
 
 const nav = [
   { to: '/app', label: 'Decisions', end: true },
@@ -51,7 +52,10 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="hidden md:mt-auto md:block">
+        <div className="hidden text-sm text-ink-500 md:mt-auto md:block">
+          <LegalLinks />
+        </div>
+        <div className="hidden md:block">
           <p className="truncate text-sm text-ink-500" title={user?.email}>
             {user?.email}
           </p>

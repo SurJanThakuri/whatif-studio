@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router-dom';
+import { LegalLinks } from '@/screens/legal/LegalPage';
 
 export function PublicLayout() {
   return (
@@ -28,6 +29,9 @@ export function PublicLayout() {
       <footer className="border-t border-line px-4 py-6 text-center text-sm text-ink-500">
         WhatIf Studio shows projections from your own assumptions. It does not predict outcomes or give
         financial advice.
+        <div className="mt-3">
+          <LegalLinks />
+        </div>
       </footer>
     </div>
   );

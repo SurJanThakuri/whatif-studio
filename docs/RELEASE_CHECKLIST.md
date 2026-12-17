@@ -25,3 +25,6 @@ Sign-off column is for the product owner. "Done" means executed and recorded her
 | 19  | Owner decisions listed in `DECISIONS_AND_OPEN_QUESTIONS.md` | **open**               | D-09, 10, 11/15, 19, 22, 29, 30, 32, 37, 39, 42/43, 44, 45–54                                                               |
 
 - [ ] Choose an SMTP provider, set `EMAIL_TRANSPORT=smtp`, `SIGNUP_MODE=verify`, configure SPF/DKIM/DMARC, and send a real test message (D-55).
+
+- [ ] Set `VITE_OPERATOR_NAME` and `VITE_SUPPORT_EMAIL` (dedicated mailbox) before building the web app, and check someone reads it (D-56).
+- [ ] Have the privacy notice and terms reviewed for the markets served; update them when providers change (D-56).

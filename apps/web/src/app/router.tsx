@@ -15,6 +15,9 @@ import { WorkspaceScreen } from '@/features/decisions/WorkspaceScreen';
 import { AppShell } from '@/layouts/AppShell';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { LandingScreen } from '@/screens/LandingScreen';
+import { PrivacyScreen } from '@/screens/legal/PrivacyScreen';
+import { SupportScreen } from '@/screens/legal/SupportScreen';
+import { TermsScreen } from '@/screens/legal/TermsScreen';
 import { NotFoundScreen } from '@/screens/NotFoundScreen';
 
 export const routes: RouteObject[] = [
@@ -32,6 +35,9 @@ export const routes: RouteObject[] = [
       { path: 'forgot-password', element: <ForgotPasswordScreen /> },
       { path: 'reset-password', element: <ResetPasswordScreen /> },
       { path: 'verify-email', element: <VerifyEmailScreen /> },
+      { path: 'privacy', element: <PrivacyScreen /> },
+      { path: 'terms', element: <TermsScreen /> },
+      { path: 'support', element: <SupportScreen /> },
       { path: '*', element: <NotFoundScreen /> },
     ],
   },

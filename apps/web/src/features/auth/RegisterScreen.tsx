@@ -86,6 +86,17 @@ export function RegisterScreen() {
           error={errors.password?.message}
           {...form.register('password')}
         />
+        <p className="text-sm text-ink-500">
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className="underline">
+            terms
+          </Link>{' '}
+          and have read the{' '}
+          <Link to="/privacy" className="underline">
+            privacy notice
+          </Link>
+          .
+        </p>
         <Button type="submit" loading={register.isPending} className="w-full">
           Create account
         </Button>

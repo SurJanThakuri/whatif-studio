@@ -6,6 +6,8 @@ import { defineConfig } from 'vitest/config';
 const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
+  // One .env at the repository root; only VITE_-prefixed values are exposed to the browser.
+  envDir: src('../..'),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
