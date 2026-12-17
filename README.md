@@ -23,17 +23,17 @@ A personal decision workspace for career, education and major-purchase choices. 
 
 Yarn (Berry) workspaces monorepo:
 
-| Path | Description |
-| --- | --- |
-| `apps/web` | React 19 + Vite + TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form + Zod, ECharts |
-| `apps/api` | NestJS REST API under `/api/v1`, Prisma, PostgreSQL |
-| `packages/decision-engine` | Pure, deterministic TypeScript calculation models — the sole source of every official number |
-| `packages/contracts` | Shared API DTO types and frozen decision templates |
-| `packages/validation` | Shared Zod schemas used by both web and API |
-| `packages/config` | Shared TypeScript configuration |
-| `prisma/` | Database schema, committed migrations and dev seed |
-| `e2e/` | Playwright end-to-end and accessibility tests |
-| `docs/` | Architecture, development, testing, operations, security and product docs |
+| Path                       | Description                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `apps/web`                 | React 19 + Vite + TypeScript, Tailwind CSS, React Router, TanStack Query, React Hook Form + Zod, ECharts |
+| `apps/api`                 | NestJS REST API under `/api/v1`, Prisma, PostgreSQL                                                      |
+| `packages/decision-engine` | Pure, deterministic TypeScript calculation models — the sole source of every official number             |
+| `packages/contracts`       | Shared API DTO types and frozen decision templates                                                       |
+| `packages/validation`      | Shared Zod schemas used by both web and API                                                              |
+| `packages/config`          | Shared TypeScript configuration                                                                          |
+| `prisma/`                  | Database schema, committed migrations and dev seed                                                       |
+| `e2e/`                     | Playwright end-to-end and accessibility tests                                                            |
+| `docs/`                    | Architecture, development, testing, operations, security and product docs                                |
 
 Design rules: the engine is pure and deterministic and runs on the server; the frontend only renders API results. Snapshots are immutable (enforced by a database trigger). Ownership is enforced in queries, not just route guards. Money is passed as decimal strings and never handled as floating point.
 
@@ -84,36 +84,36 @@ DATABASE_URL=postgresql://whatif:whatif_local_dev@localhost:5433/whatif_test?sch
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `yarn dev` | Run web and API in development mode |
-| `yarn build` | Build packages, API and web |
-| `yarn typecheck` | Type-check all workspaces |
-| `yarn lint` | ESLint across the repository |
-| `yarn format:check` | Prettier check (`yarn format` to fix) |
-| `yarn test` | Unit + API integration tests |
-| `yarn test:e2e` | Playwright end-to-end + accessibility tests |
-| `yarn db:up` | Start local PostgreSQL via Docker Compose |
-| `yarn db:migrate` | Apply committed migrations |
-| `yarn db:seed` | Reset and seed the local demo workspace |
+| Command             | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `yarn dev`          | Run web and API in development mode         |
+| `yarn build`        | Build packages, API and web                 |
+| `yarn typecheck`    | Type-check all workspaces                   |
+| `yarn lint`         | ESLint across the repository                |
+| `yarn format:check` | Prettier check (`yarn format` to fix)       |
+| `yarn test`         | Unit + API integration tests                |
+| `yarn test:e2e`     | Playwright end-to-end + accessibility tests |
+| `yarn db:up`        | Start local PostgreSQL via Docker Compose   |
+| `yarn db:migrate`   | Apply committed migrations                  |
+| `yarn db:seed`      | Reset and seed the local demo workspace     |
 
 ## Configuration
 
 All configuration lives in the root `.env` (see `.env.example` for the full annotated list). Highlights:
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `TEST_DATABASE_URL` | Disposable database for API integration tests |
-| `WEB_ORIGIN` | Allowed CORS origin for the web app |
-| `AI_ENABLED` | Server-side AI switch (default `false`). When enabled, also set `AI_PROVIDER_BASE_URL` and `AI_PROVIDER_MODEL` (OpenAI-compatible endpoint; HTTPS or loopback) |
-| `DEFAULT_PLAN` | `beta` (default, everything enabled) or `free` (enforces plan limits) |
-| `EMAIL_TRANSPORT` | `console` (development only), `memory`, `disabled`, or `smtp` |
-| `SIGNUP_MODE` | `open` or `verify` (production should use `verify` with a real SMTP provider) |
-| `EXPORT_TTL_HOURS`, `EXPORTS_PER_HOUR` | Export retention and rate limit |
-| `BILLING_ENABLED` | Must stay `false` — no payment provider adapter is bundled |
-| `ANALYTICS_ENABLED` | Off by default; requires `ANALYTICS_SALT` (16+ characters) |
-| `VITE_OPERATOR_NAME`, `VITE_SUPPORT_EMAIL` | Operator contact shown on Privacy, Terms and Support pages |
+| Variable                                   | Purpose                                                                                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                             | PostgreSQL connection string                                                                                                                                   |
+| `TEST_DATABASE_URL`                        | Disposable database for API integration tests                                                                                                                  |
+| `WEB_ORIGIN`                               | Allowed CORS origin for the web app                                                                                                                            |
+| `AI_ENABLED`                               | Server-side AI switch (default `false`). When enabled, also set `AI_PROVIDER_BASE_URL` and `AI_PROVIDER_MODEL` (OpenAI-compatible endpoint; HTTPS or loopback) |
+| `DEFAULT_PLAN`                             | `beta` (default, everything enabled) or `free` (enforces plan limits)                                                                                          |
+| `EMAIL_TRANSPORT`                          | `console` (development only), `memory`, `disabled`, or `smtp`                                                                                                  |
+| `SIGNUP_MODE`                              | `open` or `verify` (production should use `verify` with a real SMTP provider)                                                                                  |
+| `EXPORT_TTL_HOURS`, `EXPORTS_PER_HOUR`     | Export retention and rate limit                                                                                                                                |
+| `BILLING_ENABLED`                          | Must stay `false` — no payment provider adapter is bundled                                                                                                     |
+| `ANALYTICS_ENABLED`                        | Off by default; requires `ANALYTICS_SALT` (16+ characters)                                                                                                     |
+| `VITE_OPERATOR_NAME`, `VITE_SUPPORT_EMAIL` | Operator contact shown on Privacy, Terms and Support pages                                                                                                     |
 
 ## Optional AI
 
