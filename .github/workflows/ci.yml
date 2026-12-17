@@ -32,7 +32,7 @@ jobs:
       - run: yarn format:check
       - run: yarn lint
       - run: yarn typecheck
+      - run: yarn build
       - run: yarn db:migrate
       - run: yarn db:seed
       - run: yarn test
-      - run: yarn build
