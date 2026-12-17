@@ -1,5 +1,6 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
 import { APP_ENV, type AppEnv } from './config/env';
+import { AiModule } from './modules/ai/ai.module';
 import { AuditModule } from './infrastructure/audit/audit.module';
 import { EmailModule } from './infrastructure/email/email.module';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
@@ -29,6 +30,7 @@ export class AppModule {
         ScenariosModule,
         JournalModule,
         TemplatesModule,
+        AiModule,
         HealthModule,
       ],
       providers: [{ provide: APP_ENV, useValue: env }],

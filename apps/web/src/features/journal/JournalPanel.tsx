@@ -10,6 +10,7 @@ import type {
 import { Alert, Button, Card, ConfirmDialog, SelectField, TextField } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { useScenarios } from '../scenarios/queries';
+import { ReviewPrompts } from '../ai/AiParts';
 import { journalApi } from './api';
 import { useActions, useJournalWrite, useOutcome, useReviews } from './queries';
 
@@ -605,6 +606,7 @@ export function JournalPanel({
       <OutcomeCard decision={decision} readOnly={readOnly} data={outcome.data} />
       <ActionsCard decision={decision} readOnly={readOnly} />
       <ReviewsCard decision={decision} readOnly={readOnly} data={outcome.data} />
+      {outcome.data.outcome && <ReviewPrompts decisionId={decision.id} />}
     </div>
   );
 }

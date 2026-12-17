@@ -8,6 +8,7 @@ import type { DecisionCategory } from '@whatif/contracts';
 import { DECISION_LIMITS, decisionCategorySchema } from '@whatif/validation';
 import { Alert, Button, Card, TextField } from '@/components/ui';
 import { applyFieldErrors, generalMessage } from '@/features/auth/forms';
+import { DraftWithAi } from '../ai/AiParts';
 import { decisionsApi } from './api';
 import { useTemplates } from '../inputs/queries';
 import { CATEGORY_BLURB, CATEGORY_LABEL } from './labels';
@@ -83,6 +84,14 @@ export function NewDecisionScreen() {
     if (!form.formState.dirtyFields.options) options.replace(suggestions(c));
   }
 
+  /** An AI draft only fills the form; the user still reviews, edits and presses Create. */
+  function applyDraft(d: { title: string; category: DecisionCategory; options: string[] }) {
+    seeded.current = true;
+    form.setValue('title', d.title, { shouldDirty: true });
+    form.setValue('category', d.category, { shouldDirty: true });
+    options.replace(d.options.map((name) => ({ name })));
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
@@ -91,6 +100,7 @@ export function NewDecisionScreen() {
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">New decision</h1>
       </div>
+      <DraftWithAi onDraft={applyDraft} />
       <form onSubmit={form.handleSubmit((v) => create.mutate(v))} noValidate className="space-y-6">
         {message && <Alert tone="error">{message}</Alert>}
         <fieldset>

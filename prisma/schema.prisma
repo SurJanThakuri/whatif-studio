@@ -40,6 +40,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   decisions               DecisionSpace[]
+  aiUsageEvents           AiUsageEvent[]
 
   @@index([deletedAt])
   @@map("users")
@@ -439,4 +440,17 @@ model DecisionReview {
 
   @@index([decisionSpaceId, reviewedAt(sort: Desc)])
   @@map("decision_reviews")
+}
+
+/// One row per optional-AI provider call (cap accounting only). Never stores prompts, outputs or user text.
+model AiUsageEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  feature   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_usage_events")
 }

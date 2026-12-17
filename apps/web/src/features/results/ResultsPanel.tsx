@@ -4,6 +4,7 @@ import type { DecisionDto } from '@whatif/contracts';
 import { Alert, Button, Card, SelectField } from '@/components/ui';
 import { scenariosApi } from '../scenarios/api';
 import { resultsKey, useCalculate, useScenarios } from '../scenarios/queries';
+import { ExplainCard } from '../ai/AiParts';
 import { ProvenanceCard } from './ProvenanceCard';
 import { SensitivityPanel } from './SensitivityPanel';
 import { blockers, formatValue, metricChoices, viewOf, type Scalar, type Source } from './metrics';
@@ -235,8 +236,8 @@ export function ResultsPanel({ decision }: { decision: DecisionDto }) {
     }
   }
 
-  const explanation = available.find((a) => selectedIds.includes(a.id))?.data.latest?.snapshots[0]
-    ?.explanation;
+  const firstSnapshot = available.find((a) => selectedIds.includes(a.id))?.data.latest?.snapshots[0];
+  const explanation = firstSnapshot?.explanation;
   const ariaLabel = `${chosen.label} chart. ${summary}`;
 
   return (
@@ -380,6 +381,7 @@ export function ResultsPanel({ decision }: { decision: DecisionDto }) {
         snapshots={available.find((a) => selectedIds.includes(a.id))?.data.latest?.snapshots ?? []}
       />
       {decision.category !== 'CUSTOM' && <SensitivityPanel decision={decision} />}
+      {firstSnapshot && <ExplainCard decisionId={decision.id} snapshot={firstSnapshot} />}
 
       {explanation && (
         <Card>

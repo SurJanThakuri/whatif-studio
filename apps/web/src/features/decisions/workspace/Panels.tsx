@@ -3,6 +3,7 @@ import type { DecisionDto } from '@whatif/contracts';
 import { DECISION_LIMITS } from '@whatif/validation';
 import { Alert, Button, Card } from '@/components/ui';
 import { decisionsApi } from '../api';
+import { FactorSuggestions } from '../../ai/AiParts';
 import { useReadiness } from '../../inputs/queries';
 import { useDecisionWrite } from '../queries';
 import type { Section, Selection } from './types';
@@ -173,73 +174,76 @@ export function FactorsPanel({
   );
   const full = decision.factors.length >= DECISION_LIMITS.maxFactors;
   return (
-    <Card>
-      <h2 className="text-lg font-semibold">Factors</h2>
-      <p className="mt-1 text-sm text-ink-700">
-        What matters in this decision — money, learning, stability, family. Importance ratings are your own
-        preferences.
-      </p>
-      {decision.factors.length === 0 ? (
-        <p className="mt-4 rounded-lg bg-canvas p-4 text-sm text-ink-700">
-          No factors yet. Adding a few helps you compare options on more than numbers.
+    <div className="space-y-4">
+      <Card>
+        <h2 className="text-lg font-semibold">Factors</h2>
+        <p className="mt-1 text-sm text-ink-700">
+          What matters in this decision — money, learning, stability, family. Importance ratings are your own
+          preferences.
         </p>
-      ) : (
-        <ol className="mt-4 divide-y divide-line">
-          {decision.factors.map((f, i) => (
-            <li key={f.id} className="flex items-center gap-2 py-2">
-              <button
-                type="button"
-                onClick={() => onSelect({ kind: 'factor', id: f.id })}
-                aria-current={selection?.kind === 'factor' && selection.id === f.id}
-                className="min-h-11 flex-1 rounded-lg px-2 text-left hover:bg-canvas aria-[current=true]:bg-brand-50"
-              >
-                <span className="font-medium">{f.name}</span>
-                <span className="ml-2 text-sm text-ink-500">
-                  {f.weight !== null ? `Importance ${f.weight}/10` : 'Importance not set'}
-                </span>
-              </button>
-              {!readOnly && (
-                <span className="flex">
-                  <Button
-                    variant="ghost"
-                    aria-label={`Move ${f.name} up`}
-                    disabled={i === 0 || reorder.isPending}
-                    onClick={() => {
-                      const ids = move(decision.factors, f.id, -1);
-                      if (ids) reorder.mutate(ids);
-                    }}
-                  >
-                    ↑
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Move ${f.name} down`}
-                    disabled={i === decision.factors.length - 1 || reorder.isPending}
-                    onClick={() => {
-                      const ids = move(decision.factors, f.id, 1);
-                      if (ids) reorder.mutate(ids);
-                    }}
-                  >
-                    ↓
-                  </Button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      {reorder.error && <Alert tone="error">{reorder.error.message}</Alert>}
-      {!readOnly && (
-        <AddRow
-          label="Add a factor"
-          placeholder={full ? 'Factor limit reached' : 'Add a factor…'}
-          busy={add.isPending}
-          error={add.error?.message ?? null}
-          disabled={full}
-          onAdd={(n) => add.mutate(n)}
-        />
-      )}
-    </Card>
+        {decision.factors.length === 0 ? (
+          <p className="mt-4 rounded-lg bg-canvas p-4 text-sm text-ink-700">
+            No factors yet. Adding a few helps you compare options on more than numbers.
+          </p>
+        ) : (
+          <ol className="mt-4 divide-y divide-line">
+            {decision.factors.map((f, i) => (
+              <li key={f.id} className="flex items-center gap-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => onSelect({ kind: 'factor', id: f.id })}
+                  aria-current={selection?.kind === 'factor' && selection.id === f.id}
+                  className="min-h-11 flex-1 rounded-lg px-2 text-left hover:bg-canvas aria-[current=true]:bg-brand-50"
+                >
+                  <span className="font-medium">{f.name}</span>
+                  <span className="ml-2 text-sm text-ink-500">
+                    {f.weight !== null ? `Importance ${f.weight}/10` : 'Importance not set'}
+                  </span>
+                </button>
+                {!readOnly && (
+                  <span className="flex">
+                    <Button
+                      variant="ghost"
+                      aria-label={`Move ${f.name} up`}
+                      disabled={i === 0 || reorder.isPending}
+                      onClick={() => {
+                        const ids = move(decision.factors, f.id, -1);
+                        if (ids) reorder.mutate(ids);
+                      }}
+                    >
+                      ↑
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      aria-label={`Move ${f.name} down`}
+                      disabled={i === decision.factors.length - 1 || reorder.isPending}
+                      onClick={() => {
+                        const ids = move(decision.factors, f.id, 1);
+                        if (ids) reorder.mutate(ids);
+                      }}
+                    >
+                      ↓
+                    </Button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {reorder.error && <Alert tone="error">{reorder.error.message}</Alert>}
+        {!readOnly && (
+          <AddRow
+            label="Add a factor"
+            placeholder={full ? 'Factor limit reached' : 'Add a factor…'}
+            busy={add.isPending}
+            error={add.error?.message ?? null}
+            disabled={full}
+            onAdd={(n) => add.mutate(n)}
+          />
+        )}
+      </Card>
+      {!readOnly && !full && <FactorSuggestions decision={decision} />}
+    </div>
   );
 }
 

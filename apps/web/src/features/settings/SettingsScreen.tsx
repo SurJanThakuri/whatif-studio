@@ -14,6 +14,7 @@ import { authApi } from '@/features/auth/api';
 import { applyFieldErrors, generalMessage } from '@/features/auth/forms';
 import { useSession, useSessionActions } from '@/features/auth/useSession';
 import { SystemStatus } from '@/features/health/SystemStatus';
+import { AiConsentCard } from '@/features/ai/AiParts';
 import { PreferencesForm } from './PreferencesForm';
 
 function ChangePasswordCard() {
@@ -146,6 +147,7 @@ export function SettingsScreen() {
         </div>
       </Card>
       <VerifyEmailCard />
+      <AiConsentCard />
       <ChangePasswordCard />
       <SystemStatus />
       <DeleteAccountCard />

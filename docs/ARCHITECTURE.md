@@ -29,7 +29,7 @@ docs/  e2e/  scripts/
 
 ## AI (optional, off by default)
 
-`AI_ENABLED=false`. A provider-independent adapter interface (`generateStructuredDraft`, `generateExplanation`, `healthCheck`) is added in M10 with no bundled provider. Explanations ship as deterministic templates built from snapshot facts. No key, no paid call, no workflow depends on AI.
+`AI_ENABLED=false` by default. `apps/api/src/modules/ai`: `AiProvider` seam (`complete({system,user,signal}) → text`), a disabled provider and an OpenAI-compatible adapter, prompts (`ai.prompts.ts`), grounding filter (`ai.grounding.ts`) and `AiService`, which admits a call only if the server switch, the user's consent (`User.aiAssistanceEnabled`) and the daily cap (`ai_usage_events`) allow it, validates provider output with strict schemas from `@whatif/validation`, and returns drafts only. The AI never writes; deterministic engine numbers are the only numbers. The deterministic explanation in the snapshot remains the default; the AI reading is an additional, labelled draft. No key, no paid call, no workflow depends on AI.
 
 ## Current state (M09)
 

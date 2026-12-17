@@ -7,6 +7,12 @@ const boolFlag = (def: 'true' | 'false') =>
     .default(def)
     .transform((v) => v === 'true');
 
+/** An empty `KEY=` line in .env means "not set". */
+const blankToUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), schema);
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -15,6 +21,14 @@ const envSchema = z
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     AI_ENABLED: aiEnabledFlagSchema,
+    /** OpenAI-compatible chat-completions base URL (https, or http on loopback for a local model). */
+    AI_PROVIDER_BASE_URL: blankToUndefined(z.string().url().optional()),
+    /** Optional: local models usually need none. Never logged. */
+    AI_PROVIDER_API_KEY: blankToUndefined(z.string().min(1).optional()),
+    AI_PROVIDER_MODEL: blankToUndefined(z.string().min(1).max(200).optional()),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
+    /** Per user, rolling 24 hours. Every provider call counts, including failures. */
+    AI_DAILY_REQUEST_CAP: z.coerce.number().int().min(1).max(1000).default(20),
     /** Set true only behind a trusted reverse proxy so req.ip reflects the client. */
     TRUST_PROXY: boolFlag('false'),
     SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
@@ -27,6 +41,38 @@ const envSchema = z
     DECISION_RETENTION_DAYS: z.coerce.number().int().min(0).default(30),
   })
   .superRefine((env, ctx) => {
+    if (env.AI_ENABLED) {
+      if (!env.AI_PROVIDER_BASE_URL) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AI_PROVIDER_BASE_URL'],
+          message: 'required when AI_ENABLED=true',
+        });
+      } else {
+        const u = new URL(env.AI_PROVIDER_BASE_URL);
+        if (u.protocol !== 'https:' && !(u.protocol === 'http:' && LOOPBACK.has(u.hostname))) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['AI_PROVIDER_BASE_URL'],
+            message: 'must use https (plain http is allowed only for a local model on loopback)',
+          });
+        }
+        if (u.username || u.password) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['AI_PROVIDER_BASE_URL'],
+            message: 'must not embed credentials; use AI_PROVIDER_API_KEY',
+          });
+        }
+      }
+      if (!env.AI_PROVIDER_MODEL) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AI_PROVIDER_MODEL'],
+          message: 'required when AI_ENABLED=true',
+        });
+      }
+    }
     if (env.NODE_ENV === 'production' && env.EMAIL_TRANSPORT === 'console') {
       ctx.addIssue({
         code: 'custom',

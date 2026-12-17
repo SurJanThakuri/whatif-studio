@@ -34,7 +34,14 @@ export function mockApi(handlers: Record<string, Handler>) {
       const path = String(url).replace('/api/v1', '');
       const call: Call = { method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined };
       calls.push(call);
-      const handler = handlers[`${method} ${path}`];
+      const handler =
+        handlers[`${method} ${path}`] ??
+        // the optional AI helper is off unless a test turns it on
+        (method === 'GET' && path === '/ai/status'
+          ? (): { status?: number; body?: unknown } => ({
+              body: { enabled: false, consented: false, remainingToday: null },
+            })
+          : undefined);
       if (!handler) throw new Error(`Unhandled request: ${method} ${path}`);
       const { status = 200, body } = handler(call);
       return new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });
